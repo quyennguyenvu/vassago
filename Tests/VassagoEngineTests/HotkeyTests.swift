@@ -19,6 +19,14 @@ import Testing
     #expect(Hotkey(modifiers: [.control], keyCode: 48).isValid)
 }
 
+@Test func commandVStaysThePasteVassagoPresses() {
+    #expect(!Hotkey(modifiers: [.command], keyCode: 9).isValid)
+    #expect(HotkeyRecorder.keyPressed(9, held: [.command]) == .pending)
+    // Only the bare shortcut is the one a pick presses.
+    #expect(Hotkey(modifiers: [.command, .shift], keyCode: 9).isValid)
+    #expect(Hotkey(modifiers: [.command], keyCode: 8).isValid)
+}
+
 @Test func showsKeycapsInMacOSOrder() {
     #expect(Hotkey.standard.keycaps == ["⌃", "⌘", "V"])
     #expect(Hotkey(modifiers: [.command, .shift, .control], keyCode: 49).keycaps == ["⌃", "⇧", "⌘", "Space"])

@@ -26,9 +26,11 @@ public struct Hotkey: Equatable {
     /// Control + Command + V, the default: pinky, thumb and index finger of one hand.
     public static let standard = Hotkey(modifiers: [.control, .command], keyCode: 9)
 
-    /// Control, Option or Command must be held, and Command+Tab stays with the app switcher.
+    /// Control, Option or Command must be held. Command+Tab stays with the app switcher, and Command+V
+    /// with the paste: Vassago presses it for a pick, which would open the list again.
     public var isValid: Bool {
         if keyCode == 48, modifiers.contains(.command) { return false }
+        if keyCode == 9, modifiers == .command { return false }
         return !modifiers.isDisjoint(with: [.control, .option, .command])
     }
 

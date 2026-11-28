@@ -188,7 +188,7 @@ The hotkey opens a native menu at the mouse pointer, with every clip, newest fir
 ### 5.2 Picking a clip
 
 1. The clip's data is loaded from disk. If it cannot be read, the clip is dropped from the history, the system beep sounds, and nothing is pasted.
-2. The data is written to the clipboard, every type it was recorded with, plus the marker `com.quyennguyenvu.vassago.own`. The watcher sees the marker and does not record the write, so the list keeps its order.
+2. The data is written to the clipboard, every type it was recorded with, plus the marker `com.quyennguyenvu.vassago.own`. The watcher sees the marker and does not record the write, so the list keeps its order. If macOS refuses the write, the system beep sounds and nothing is pasted; the clip stays in the history.
 3. If Accessibility is granted, Vassago posts Command+V, a key press and a release, to the app in front. If it is not, nothing more happens: the clip is on the clipboard and the user presses Command+V.
 
 The clip stays on the clipboard afterwards, so Command+V pastes it again.
@@ -201,7 +201,7 @@ Agares's key hook sees the Command+V that Vassago posts. It passes it through un
 
 ## 6. The hotkey
 
-A hotkey is a set of modifiers (Control, Option, Shift, Command) with one key. It is valid when Control, Option or Command is among the modifiers; Command+Tab is never a hotkey. The modifiers-alone shape that Agares has is left out, because the system hotkey API cannot register it.
+A hotkey is a set of modifiers (Control, Option, Shift, Command) with one key. It is valid when Control, Option or Command is among the modifiers; Command+Tab is never a hotkey, and neither is Command+V alone, which Vassago presses to paste a pick (section 5.2) and which would open the list again. The modifiers-alone shape that Agares has is left out, because the system hotkey API cannot register it.
 
 - **Default:** Control+Command+V.
 - **Registration:** `RegisterEventHotKey`, when the app starts and whenever the hotkey changes. If macOS refuses a new hotkey, the panel says the shortcut could not be registered and the previous one stays.
@@ -305,7 +305,7 @@ To read the history from Terminal, across launches:
 | `[hotkey]` | Registered, or refused with macOS's status; a recording started or cancelled |
 | `[list]` | Opened, with the number of clips, whether its key tap runs, and the app in front; closed, with whether a key picked a row and whether a search ran; the key tap switched off by macOS |
 | `[pick]` | The clip put on the clipboard and the change it became; Command+V pressed and the app in front, or not pasted for want of Accessibility; a clip whose data is gone |
-| `[clip]` | Each change, by the clipboard's counter: recorded (kind, bytes, types kept, app in front, clips pushed out), skipped (the marker; the types offered when none is kept; over 20 MB; an image that cannot be read), not read while recording is off, or found empty. The clipboard emptied (section 3.6). A look that took over 100 ms. Looks more than 2 seconds apart, noted at most once a minute. |
+| `[clip]` | Each change, by the clipboard's counter: recorded (kind, bytes, types kept, app in front, clips pushed out), skipped (the marker; the types offered when none is kept; over 20 MB; an image that cannot be read), not read while recording is off, or found empty. The clipboard emptied (section 3.6). A look that took over 100 ms. Looks more than 2 seconds apart, noted at most once a minute, and not between going to sleep and the wake, when macOS runs the watcher only now and then. |
 | `[history]` | A clip deleted, the history cleared, clips pushed out by new limits |
 | `[store]` | What launch loaded, dropped and deleted; an index or a clip that could not be read or written, by error domain and code |
 | `[input]` | macOS Secure Input on, with the app holding it, or off, checked on the tick. While it is on, the list's key tap gets no keys. |
@@ -341,6 +341,7 @@ Observed on macOS 27.2.1 (section 11): a new build that has never asked already 
 | --- | --- |
 | A clip's data cannot be written to disk | The clip is not added. Nothing else changes. |
 | A clip's data cannot be read when picked | The clip is dropped from the history and the system beep sounds (5.2). |
+| macOS refuses the write of a picked clip | The system beep sounds and nothing is pasted. The clip stays in the history (5.2). |
 | The index cannot be read at launch | The history starts empty (section 4). |
 | Two copies less than 0.3 seconds apart | Only the second is recorded. |
 | The clipboard is cleared and left empty | Nothing is recorded. Vassago looks again on each tick until something is on it (3.1). |
@@ -366,7 +367,7 @@ One process, a menu bar app (`LSUIElement`), with no telemetry. Bundle id `com.q
 
 | File | From | What it holds |
 | --- | --- | --- |
-| `Sources/VassagoEngine/History.swift` | New | `Clip`, `History`, `title(forText:)`, `reconcile(index:files:)` (section 4) |
+| `Sources/VassagoEngine/History.swift` | New | `Clip`, `History`, `title(forText:)`, `reconcile(index:files:)` (section 4), and `skipMarker(among:)`, the markers of section 3.3 |
 | `Sources/VassagoEngine/Expiry.swift` | New | When the macOS clipboard is emptied (section 3.6) |
 | `Sources/VassagoEngine/Hotkey.swift` | Agares, cut down | `Modifiers`, `Hotkey` with a key always present, `HotkeyRecorder`, the key labels. No matcher, no modifiers-alone shape, no presets. |
 | `Sources/VassagoEngine/ListKeys.swift` | New | What a key pressed in the open list does: pick a row, start a search, type into it, or stay with the menu (section 5.1) |

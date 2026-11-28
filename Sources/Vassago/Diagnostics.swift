@@ -29,6 +29,8 @@ enum Diagnostics {
     private static let lock = NSLock()
     private static var log = DiagnosticLog()
     private static var lastLook = Date()
+    /// From going to sleep to the wake. macOS runs the watcher only now and then in between.
+    private static var asleep = false
     private static var frontApp = "none"
     private static var lastApp = "none"
 
@@ -62,9 +64,15 @@ enum Diagnostics {
         note("[app] started \(UpdateCheck.current?.text ?? "dev") on macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion) · pid \(getpid())")
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in
+            lock.withLock { asleep = true }
             note("[app] going to sleep")
         }
         center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            // The first look after the wake may come after this, and is not late either.
+            lock.withLock {
+                asleep = false
+                lastLook = Date()
+            }
             note("[app] woke from sleep")
         }
         center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { notification in
@@ -81,11 +89,11 @@ enum Diagnostics {
         note("[input] secure input \(secureInputNow())")
     }
 
-    /// Called at every look at the clipboard. Returns the seconds since the look before it.
+    /// Called at every look at the clipboard. Returns the seconds since the look before it, and 0 while the Mac sleeps.
     static func looked(at time: Date) -> Double {
         lock.withLock {
             defer { lastLook = time }
-            return time.timeIntervalSince(lastLook)
+            return asleep ? 0 : time.timeIntervalSince(lastLook)
         }
     }
 

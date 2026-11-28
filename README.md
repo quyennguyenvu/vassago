@@ -81,7 +81,7 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 - **Open the panel** from the menu bar item, or by opening Vassago again from Launchpad or Spotlight. It holds the on/off switch, the limits, the hotkey, the whole history, Launch at login, Reset to Defaults and Check for Updates. A click on a row copies it back; the × deletes it.
 - **Find an older clip** in the open list by pressing `/` and typing. The list narrows to the rows that contain the text, and digits are typed like any other character. Return pastes the top match, ⌘1 to ⌘9 paste the first nine, and Delete takes back a character. Until you press `/`, the digits pick as before. This needs the Accessibility permission. The panel has a **Search** field that narrows its history in the same way.
 - **A search ignores case and accents:** `don hang` finds `Đơn hàng`. Only the line a row shows is searched, not the rest of the clip.
-- **Change the hotkey** with **Record…** in the panel. It must include Control, Option or Command.
+- **Change the hotkey** with **Record…** in the panel. It must include Control, Option or Command. Command+V alone is not accepted: Vassago presses it itself to paste a pick.
 - **Vassago lives in the menu bar.** Its Dock icon is there only while the panel is open.
 - **Closing the panel does not quit Vassago**, and neither do ⌘Q or the Dock's Quit. To quit, click the menu bar item and choose **Quit Vassago**.
 

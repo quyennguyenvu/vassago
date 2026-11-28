@@ -51,7 +51,6 @@ private enum Palette {
     static let bg0 = rgb(0x0F1115)
     static let bg1 = rgb(0x161A20)
     static let bg2 = rgb(0x1E232B)
-    static let border = rgb(0x2A303A)
     static let text1 = rgb(0xE7EAEF)
     static let text2 = rgb(0x9AA3AF)
     static let accent = rgb(0xFF9E2C)
