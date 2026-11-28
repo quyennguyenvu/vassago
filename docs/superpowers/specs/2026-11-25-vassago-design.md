@@ -204,6 +204,7 @@ Agares's key hook sees the Command+V that Vassago posts. It passes it through un
 A hotkey is a set of modifiers (Control, Option, Shift, Command) with one key. It is valid when Control, Option or Command is among the modifiers; Command+Tab is never a hotkey, and neither is Command+V alone, which Vassago presses to paste a pick (section 5.2) and which would open the list again. The modifiers-alone shape that Agares has is left out, because the system hotkey API cannot register it.
 
 - **Default:** Control+Command+V.
+- **Presets** (added 2026-11-29): Control+Command+V, Control+Option+V and Control+Shift+V. The panel offers them ready-made (section 7.1), so going back to one needs no recording. Shift+Command+V and Option+Command+V are not among them: apps have paste commands of their own on those, and a registered hotkey takes its shortcut away from every app.
 - **Registration:** `RegisterEventHotKey`, when the app starts and whenever the hotkey changes. If macOS refuses a new hotkey, the panel says the shortcut could not be registered and the previous one stays.
 - **Recording:** Record… in the panel unregisters the current hotkey, so that pressing it again can be captured, and sends the panel window's key presses to the recorder. The next valid combination becomes the hotkey. Escape alone, or the panel losing focus, cancels and registers the previous hotkey again.
 - **Storage:** `UserDefaults` keys `hotkeyModifiers` (bit set) and `hotkeyKeyCode`. A stored value that is not valid falls back to the default.
@@ -223,7 +224,7 @@ One fixed-size window, 420 points wide, in Agares's dark style with ember accent
 │  Clear the macOS clipboard       [Never] │
 │                                          │
 │  HOTKEY                                  │
-│  (⌃ ⌘ V)                                 │
+│  (⌃ ⌘ V) (⌃ ⌥ V) (⌃ ⇧ V)                 │
 │  Press Control + Command + V to open the │
 │  list.                                   │
 │  [Record…]                               │
@@ -248,7 +249,7 @@ One fixed-size window, 420 points wide, in Agares's dark style with ember accent
 - **Keep clipboard history:** on by default, saved as `keepsHistory`. While it is off nothing new is recorded. The clips already kept stay, and can still be pasted.
 - **The two limits** (added 2026-11-27): two small pop-ups in the same row, so the panel is no taller. One sets the most clips kept (25, 50, 100, 200 or 500), the other the most data (50, 100, 200 or 500 MB, or 1 GB). They are saved as `maxClips` and `maxMegabytes`, and a saved value that is not one of the choices counts as the default. A new limit applies at once. When clips have to be deleted to fit it, an alert says how many and asks first, since they cannot be brought back; Cancel leaves the limit as it was.
 - **Clear the macOS clipboard** (added 2026-11-27): a row of its own under the switch, with a small pop-up: Never, or after 1, 5, 10 or 30 minutes, or 1 hour. It is saved as `clearMinutes`, where 0 is Never, and applies at once. Section 3.6 has the rule.
-- **Hotkey:** the current hotkey as keycaps, spelled out in words underneath, and Record… (section 6).
+- **Hotkey:** the presets as chips, with the one in use outlined in ember (added 2026-11-29; before, only the hotkey in use was shown). A click on a preset makes it the hotkey, registered as a recording of it would be, and ends a recording that is running. Under the presets the hotkey in use is spelled out in words, on two lines when it is long, and each chip has the words as its tooltip. Then Record… (section 6). A recorded hotkey that is not a preset sits beside Record… as an outlined chip, as in Agares since its commit `952947c`: in the presets' row it is wider than the panel. It gives way to the note while a recording runs and after macOS refused a shortcut. Once a preset is chosen the recorded chip is gone until the shortcut is recorded again. The keycaps are Agares's with a point less beside each key: at Agares's size the three presets take 340 points, and the row has 336. With a recorded hotkey in use the Record… row is about 14 points taller, and a long hotkey's second line of words adds about 15: worked out, not seen.
 - **History:** every clip, newest first, in a list five rows high that scrolls. With eight rows the panel measured 819 points tall, too tall for a 900-point screen with the Dock showing; with six it was 751. The sixth row went on 2026-11-27 to make room for the clear setting's row, and the panel now comes to about 762: worked out from the rows as measured, not seen. The rows look as they do in the pop-up list. Clicking a row writes the clip back to the clipboard and highlights the row for a moment; it does not paste, because the panel is the app in front. The × on a row deletes that clip. Clear All deletes every clip after an alert asks to confirm, since it cannot be undone.
 - **Search** (added 2026-11-27): a text field in the heading's row, so the panel is no taller. While it holds text, the list shows only the clips whose title contains it, compared as Finder compares names: case and accents do not count, and đ counts as d. Only the title is searched, not the rest of a clip's text, which is on disk and not loaded for the list (section 4). With no clip left the list says "No clip matches". The field is disabled while a hotkey is being recorded, so that a key the recorder ignores is not typed into it. Clear All still deletes every clip, not only the ones shown.
 - **Launch at login:** `SMAppService.mainApp`, as in Agares.
@@ -369,7 +370,7 @@ One process, a menu bar app (`LSUIElement`), with no telemetry. Bundle id `com.q
 | --- | --- | --- |
 | `Sources/VassagoEngine/History.swift` | New | `Clip`, `History`, `title(forText:)`, `reconcile(index:files:)` (section 4), and `skipMarker(among:)`, the markers of section 3.3 |
 | `Sources/VassagoEngine/Expiry.swift` | New | When the macOS clipboard is emptied (section 3.6) |
-| `Sources/VassagoEngine/Hotkey.swift` | Agares, cut down | `Modifiers`, `Hotkey` with a key always present, `HotkeyRecorder`, the key labels. No matcher, no modifiers-alone shape, no presets. |
+| `Sources/VassagoEngine/Hotkey.swift` | Agares, cut down | `Modifiers`, `Hotkey` with a key always present, its presets (section 6), `HotkeyRecorder`, the key labels. No matcher, no modifiers-alone shape. |
 | `Sources/VassagoEngine/ListKeys.swift` | New | What a key pressed in the open list does: pick a row, start a search, type into it, or stay with the menu (section 5.1) |
 | `Sources/VassagoEngine/Version.swift` | Agares, unchanged | Three-number versions and their ordering |
 | `Sources/VassagoEngine/DiagnosticLog.swift` | Agares, 500 lines for 200 | The ring, the report text, `clean`, and a stored line taken apart for the page (section 7.4) |
@@ -398,7 +399,7 @@ Not copied: the Telex engine, `KeyTap`, `Typist`, `scripts/make-cert.sh` (the ce
 - `title(forText:)`: leading blank lines, runs of whitespace, a line of exactly 60 characters, a longer line.
 - `shortened(_:toFit:)`: a title that fits is left alone, a wider one keeps its longest beginning that fits, and when nothing fits only the … is left.
 - `reconcile(index:files:)`: a clip whose data file is missing is dropped, and files no kept clip names are listed for deletion.
-- `Hotkey` validity, keycaps and name, the recorder, and `Version`: Agares's tests, less the cases for the parts left out.
+- `Hotkey` validity, keycaps and name, the recorder, and `Version`: Agares's tests, less the cases for the parts left out. Vassago's own presets have a test of their own.
 - `Expiry`: the clipboard is emptied once it has held the same thing long enough; a new copy starts the wait again; nothing is emptied while the setting is Never, and switching it on counts from the copy; an emptied clipboard is left alone until the next copy.
 - `DiagnosticLog`: Agares's tests. The ring keeps the newest 500 lines; the report puts the header first and the lines oldest first; `clean` drops line breaks and anything outside its set, and clips at 80; a stored line is taken apart, a line of another shape is refused, and the stamp shows the time for today and the day for an earlier date.
 - `ListKeys`: a bare digit picks until a search starts and is typed after; Command with a digit picks only during a search; `/` starts a search and is text inside one; Delete, Return and Enter; arrows, Esc, Tab and other modifiers stay with the menu.

@@ -26,6 +26,14 @@ public struct Hotkey: Equatable {
     /// Control + Command + V, the default: pinky, thumb and index finger of one hand.
     public static let standard = Hotkey(modifiers: [.control, .command], keyCode: 9)
 
+    /// The shortcuts the panel offers ready-made, the default first. Shift+Command+V and Option+Command+V
+    /// are not among them: apps have paste commands of their own on those.
+    public static let presets = [
+        standard,
+        Hotkey(modifiers: [.control, .option], keyCode: 9),
+        Hotkey(modifiers: [.control, .shift], keyCode: 9),
+    ]
+
     /// Control, Option or Command must be held. Command+Tab stays with the app switcher, and Command+V
     /// with the paste: Vassago presses it for a pick, which would open the list again.
     public var isValid: Bool {

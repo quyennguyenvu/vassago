@@ -27,6 +27,12 @@ import Testing
     #expect(Hotkey(modifiers: [.command], keyCode: 8).isValid)
 }
 
+@Test func thePresetsAreTheDefaultAndTwoMore() {
+    #expect(Hotkey.presets.map(\.name) == ["Control + Command + V", "Control + Option + V", "Control + Shift + V"])
+    #expect(Hotkey.presets.first == .standard)
+    #expect(Hotkey.presets.filter(\.isValid) == Hotkey.presets)
+}
+
 @Test func showsKeycapsInMacOSOrder() {
     #expect(Hotkey.standard.keycaps == ["⌃", "⌘", "V"])
     #expect(Hotkey(modifiers: [.command, .shift, .control], keyCode: 49).keycaps == ["⌃", "⇧", "⌘", "Space"])

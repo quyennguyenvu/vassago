@@ -51,6 +51,7 @@ private enum Palette {
     static let bg0 = rgb(0x0F1115)
     static let bg1 = rgb(0x161A20)
     static let bg2 = rgb(0x1E232B)
+    static let border = rgb(0x2A303A)
     static let text1 = rgb(0xE7EAEF)
     static let text2 = rgb(0x9AA3AF)
     static let accent = rgb(0xFF9E2C)
@@ -138,25 +139,26 @@ private struct PanelView: View {
     private var hotkeySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             heading("HOTKEY")
-            HStack(spacing: 4) {
-                ForEach(model.hotkey.keycaps, id: \.self) { key in
-                    Text(key)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .frame(minWidth: 16)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 5)
-                        .background(Palette.bg2)
-                        .cornerRadius(6)
+            HStack(spacing: 8) {
+                ForEach(Hotkey.presets.indices, id: \.self) { index in
+                    let preset = Hotkey.presets[index]
+                    Button {
+                        model.use(preset)
+                    } label: {
+                        Keycaps(keys: preset.keycaps, lit: preset == model.hotkey)
+                    }
+                    .buttonStyle(.plain)
+                    .help(preset.name)
+                    .accessibilityLabel(preset.name)
+                    .accessibilityAddTraits(preset == model.hotkey ? .isSelected : [])
                 }
             }
-            .padding(5)
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.ember, lineWidth: 1.5))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(model.hotkey.name)
             // In words as well: at this size ⌃, the Control key, is easily read as an arrow for Shift.
             Text("Press \(model.hotkey.name) to open the list.")
                 .font(.system(size: 12))
                 .foregroundColor(Palette.text2)
+                // Four modifiers and a key do not fit on one line.
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 Button(model.recording ? "Press the new shortcut…" : "Record…", action: model.record)
                     .disabled(model.recording)
@@ -164,6 +166,14 @@ private struct PanelView: View {
                     note("Esc cancels")
                 } else if model.hotkeyRefused {
                     note("macOS could not register that shortcut. The previous one stays.")
+                } else if !Hotkey.presets.contains(model.hotkey) {
+                    // A recorded hotkey that is not a preset sits here: in the presets' row it is wider than the panel.
+                    Keycaps(keys: model.hotkey.keycaps, lit: true)
+                        // The row offers the chip half its width first, and a label such as Return would wrap.
+                        .fixedSize()
+                        .help(model.hotkey.name)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(model.hotkey.name)
                 }
             }
         }
@@ -287,6 +297,31 @@ private struct PanelView: View {
         Circle()
             .fill(ok ? Palette.ok : Palette.warn)
             .frame(width: 8, height: 8)
+    }
+}
+
+/// Agares's keycap chip, with a point less beside each key: at Agares's size the row of Vassago's
+/// three presets is 340 points wide, and the card has room for 336.
+private struct Keycaps: View {
+    let keys: [String]
+    let lit: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(keys, id: \.self) { key in
+                Text(key)
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .frame(minWidth: 16)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 5)
+                    .background(Palette.bg2)
+                    .cornerRadius(6)
+            }
+        }
+        .padding(5)
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(lit ? AnyShapeStyle(Palette.ember) : AnyShapeStyle(Palette.border), lineWidth: lit ? 1.5 : 1))
     }
 }
 

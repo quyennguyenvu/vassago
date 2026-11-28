@@ -317,6 +317,13 @@ final class AppModel: ObservableObject {
         if recording { finishRecording(nil) }
     }
 
+    /// Makes a preset the hotkey, as a recording of it would. It ends a recording.
+    func use(_ preset: Hotkey) {
+        guard recording || preset != hotkey else { return }
+        hotkeyRefused = false
+        finishRecording(preset)
+    }
+
     private func finishRecording(_ captured: Hotkey?) {
         if let recorder { NSEvent.removeMonitor(recorder) }
         recorder = nil
