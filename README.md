@@ -151,6 +151,6 @@ The workflow reads the certificate from two repository secrets, `SIGNING_P12_BAS
 | `Sources/Vassago` | The app: clipboard watcher, files on disk, hotkey, the list, menu bar item, panel, update check, diagnostics |
 | `Tests/VassagoEngineTests` | Unit tests for everything in the engine |
 | `scripts` | Test, bundle and release scripts |
-| `docs/superpowers` | Design spec and implementation plan |
+| `docs/superpowers` | Design spec |
 
 If `swift build` fails with `Invalid manifest` and `Undefined symbols … swiftLanguageVersions`, the Command Line Tools contain leftover files from an older Swift. Remove them with `sudo find /Library/Developer/CommandLineTools/usr/lib/swift/pm -name '*.private.swiftinterface' -delete`.
