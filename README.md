@@ -119,7 +119,7 @@ It never holds anything you copied: no text, no title, no file name, and nothing
 
 ## Developing
 
-You need macOS 13 or newer, a Swift 6 toolchain (the Command Line Tools are enough, no Xcode), and `librsvg` for the icon (`brew install librsvg`).
+You need macOS 13 or newer, a Swift 6 toolchain (the Command Line Tools are enough, no Xcode), `librsvg` for the icon, and `create-dmg` for the disk image (`brew install librsvg create-dmg`).
 
 ```sh
 bash scripts/test.sh             # run the tests

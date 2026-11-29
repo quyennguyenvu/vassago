@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds build/Vassago.app and signs it.
 #   bundle.sh install   also copies it to /Applications and launches it
-#   bundle.sh dmg       also writes build/Vassago-<version>.dmg
+#   bundle.sh dmg       also writes build/Vassago-<version>.dmg (needs create-dmg)
 # The release workflow sets SWIFT_BUILD_FLAGS for a universal binary.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -41,19 +41,20 @@ case "${1:-}" in
   dmg)
     VERSION=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
     STAGE=build/dmg
-    rm -rf "$STAGE"
+    DMG="build/Vassago-$VERSION.dmg"
+    rm -rf "$STAGE" "$DMG"
     mkdir -p "$STAGE"
     cp -R "$APP" "$STAGE/"
-    # The shortcut the user drags the app onto.
-    ln -s /Applications "$STAGE/Applications"
-    # The mounted disk's own icon. Its "has custom icon" flag is lost unless set on the mounted
-    # volume, so the image is built writable and compressed afterwards.
-    cp "$APP/Contents/Resources/AppIcon.icns" "$STAGE/.VolumeIcon.icns"
-    hdiutil create -volname Vassago -srcfolder "$STAGE" -ov -format UDRW build/rw.dmg
-    hdiutil attach build/rw.dmg -nobrowse -mountpoint build/mnt
-    SetFile -a C build/mnt
-    hdiutil detach build/mnt
-    hdiutil convert build/rw.dmg -format UDZO -ov -o "build/Vassago-$VERSION.dmg"
-    rm build/rw.dmg
+    # One TIFF holding both sizes, so the arrow is sharp on Retina screens too.
+    BG=build/dmg-background
+    rsvg-convert -w 540 -h 380 Resources/dmg-background.svg -o "$BG.png"
+    rsvg-convert -w 1080 -h 760 Resources/dmg-background.svg -o "$BG@2x.png"
+    tiffutil -cathidpicheck "$BG.png" "$BG@2x.png" -out "$BG.tiff"
+    # Without a saved layout Finder sorts the icons by name, so the app and the Applications
+    # shortcut it is dragged onto are placed explicitly.
+    create-dmg --volname Vassago --volicon "$APP/Contents/Resources/AppIcon.icns" --background "$BG.tiff" \
+      --window-size 540 380 --icon-size 128 \
+      --icon Vassago.app 140 190 --app-drop-link 400 190 \
+      "$DMG" "$STAGE"
     ;;
 esac

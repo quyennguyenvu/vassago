@@ -44,9 +44,9 @@ jobs:
       - name: Tests
         run: bash scripts/test.sh
 
-      # scripts/bundle.sh renders the icon from Resources/icon.svg
-      - name: Install librsvg
-        run: brew install librsvg
+      # scripts/bundle.sh renders the icon from Resources/icon.svg and lays out the DMG window
+      - name: Install librsvg and create-dmg
+        run: brew install librsvg create-dmg
 
       # macOS ties the Accessibility permission to the signer, so every release
       # is signed with the one self-signed "Agares Dev" certificate.
