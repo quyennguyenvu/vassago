@@ -79,7 +79,8 @@ final class HistoryMenu: NSObject {
         let flags = key.modifierFlags
         // The hotkey is unregistered while the list is open, so pressed again it arrives here as a key.
         if key.keyCode == model.hotkey.keyCode, AppModel.modifiers(flags) == model.hotkey.modifiers {
-            if !key.isARepeat { Diagnostics.note("[list] hotkey pressed while the list is open, ignored") }
+            // A key held down repeats, and only a new press counts.
+            if !key.isARepeat { pickNext() }
             return true
         }
         // Option changes what a key types: Option+1 is ¡. Asked only then, since a key another app
@@ -115,6 +116,22 @@ final class HistoryMenu: NSObject {
         pickedPlain = plain
         list?.cancelTrackingWithoutAnimation()
         return true
+    }
+
+    /// The hotkey pressed again: picks the clip copied right after the one last pasted. Without one it
+    /// beeps and the list stays open.
+    private func pickNext() {
+        guard query == nil else {
+            Diagnostics.note("[list] hotkey pressed again during a search, ignored")
+            return
+        }
+        guard let next = clip(after: model.lastPicked, in: model.clips),
+              close(picking: list?.items.first(where: { $0.representedObject as? String == next.id }), plain: false) else {
+            Diagnostics.note("[list] hotkey pressed again: no next clip")
+            NSSound.beep()
+            return
+        }
+        Diagnostics.note("[list] hotkey pressed again: the next clip picked")
     }
 
     /// Leaves only the clips whose title has the search text, numbered again from the top.
@@ -168,6 +185,8 @@ final class HistoryMenu: NSObject {
             }
             item.representedObject = clip.id
             item.image = image
+            // The hotkey pressed again pastes the row above this one.
+            if clip.id == model.lastPicked { item.state = .on }
         }
     }
 

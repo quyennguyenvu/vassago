@@ -151,3 +151,14 @@ func aCopyWithAMarkerIsNotRecorded(marker: String) {
     #expect(plainText(of: items) == [["public.utf8-plain-text": "a"], ["public.utf8-plain-text": "e"]])
     #expect(plainText(of: [["public.png": "d"]]).isEmpty)
 }
+
+@Test func theNextClipIsTheOneCopiedRightAfter() {
+    let clips = [clip("c"), clip("b"), clip("a")]
+    #expect(clip(after: "a", in: clips)?.id == "b")
+    #expect(clip(after: "b", in: clips)?.id == "c")
+    // Nothing is newer than the newest.
+    #expect(clip(after: "c", in: clips) == nil)
+    // The clip last pasted has left the history, or nothing was pasted yet.
+    #expect(clip(after: "gone", in: clips) == nil)
+    #expect(clip(after: nil, in: clips) == nil)
+}

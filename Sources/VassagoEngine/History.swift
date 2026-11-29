@@ -121,3 +121,10 @@ public func skipMarker(among types: [String]) -> String? {
 public func plainText<Value>(of items: [[String: Value]]) -> [[String: Value]] {
     items.map { $0.filter { $0.key == "public.utf8-plain-text" } }.filter { !$0.isEmpty }
 }
+
+/// The clip copied right after the one with this id, which is the row above it. Nil after the newest
+/// clip, and when the id is nil or no longer in the history.
+public func clip(after id: String?, in clips: [Clip]) -> Clip? {
+    guard let index = clips.firstIndex(where: { $0.id == id }), index > 0 else { return nil }
+    return clips[index - 1]
+}

@@ -201,8 +201,13 @@ final class AppModel: ObservableObject {
 
     // MARK: The history
 
+    /// The clip the last pick put on the clipboard. The hotkey pressed again in the open list pastes the one after it.
+    private(set) var lastPicked: String?
+
     /// Puts the clip on the clipboard. From a list outside the panel it is then pasted into the app in front.
     func pick(_ clip: Clip, paste: Bool, plain: Bool = false) {
+        // Set now, not when the write is done: the hotkey works again before then, and a quick press would paste this clip twice.
+        lastPicked = clip.id
         clipboard.put(clip, plain: plain) { [weak self] found in
             guard found else {
                 NSSound.beep()

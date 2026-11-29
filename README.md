@@ -13,7 +13,7 @@ A clipboard history for macOS. Copy several things in one place, then paste each
 
 ## Why Vassago
 
-**Copy many, then paste many.** A page lists five order codes and each needs its own browser tab. Copy all five, then in each tab press ⌃⌘V (Control + Command + V) and a digit. No switching back for the next code.
+**Copy many, then paste many.** A page lists five order codes and each needs its own browser tab. Copy all five, then paste the first with ⌃⌘V (Control + Command + V) and its digit, and each of the rest by pressing ⌃⌘V twice. No switching back for the next code.
 
 **The list never takes your cursor.** It is an ordinary macOS menu, so the app you are pasting into keeps the keyboard focus and the paste lands where you were typing.
 
@@ -82,6 +82,7 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 - **Find an older clip** in the open list by pressing `/` and typing. The list narrows to the rows that contain the text, and digits are typed like any other character. Return pastes the top match, ⌘1 to ⌘9 paste the first nine, and Delete takes back a character. Until you press `/`, the digits pick as before. This needs the Accessibility permission. The panel has a **Search** field that narrows its history in the same way.
 - **A search ignores case and accents:** `don hang` finds `Đơn hàng`. Only the line a row shows is searched, not the rest of the clip.
 - **Paste without the formatting** by holding Option (⌥) as you pick: ⌥ with the digit, with Return, or with the click. During a search it is ⌥⌘ with the digit. The text arrives with no font, colour or link, and the clip keeps its formatting in the list for next time. Images and files paste as they always do. The keys need the Accessibility permission.
+- **Paste the next clip** by pressing the hotkey again while the list is open: keep ⌃⌘ held and tap V twice. It pastes the clip you copied right after the one you last pasted. So pick the first of a run with its digit, and each double press after that pastes the one that follows. A tick marks the row last pasted, and Vassago beeps when no newer clip is left. Copying the clip you last pasted again moves it to the top and ends the run. This needs the Accessibility permission.
 - **Change the hotkey** in the panel. Click one of the three ready-made chips, ⌃⌘V, ⌃⌥V or ⌃⇧V, or press **Record…** and then the shortcut you want. A recorded shortcut shows beside **Record…**, and a click on a ready-made chip takes you back without recording again. A recorded shortcut must include Control, Option or Command. Command+V alone is not accepted: Vassago presses it itself to paste a pick.
 - **Vassago lives in the menu bar.** Its Dock icon is there only while the panel is open.
 - **Closing the panel does not quit Vassago**, and neither do ⌘Q or the Dock's Quit. To quit, click the menu bar item and choose **Quit Vassago**.

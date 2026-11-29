@@ -30,6 +30,7 @@ Vassago is a separate app from Agares and changes nothing in it. It copies Agare
 | Clearing the macOS clipboard | **Off by default. When set, the clipboard is emptied once it has held the same thing for 1, 5, 10 or 30 minutes, or 1 hour** (added 2026-11-27). The 0.3-second tick that already reads the change counter asks the rule, and the clip stays in the history. | A timer of its own: a second source of wake-ups for one comparison. Counting by uptime: the hours a Mac sleeps would not count, and a copy could wait on the clipboard overnight. |
 | After a paste | **The list keeps its order, and the picked item stays on the clipboard.** Working down a run of items, each one stays at the number it had. | Moving the pasted item to the top, as Ditto does by default: every paste would renumber the rest. Putting the earlier clipboard back afterwards: needs a guessed delay for the target app to finish pasting. |
 | Pasting without formatting | **Option held with a pick pastes the clip's plain text** (added 2026-11-29): Option with the digit, with Return, or with the click. It is chosen paste by paste, and adds no setting and no hotkey. | Shift with a pick: Shift already decides which character a key types, and on a keyboard layout with its digits on Shift every pick by digit would be plain. A second hotkey that opens the list for plain picks: one more shortcut to register, record and store. A switch in the panel: all or nothing, and while it is on no formatting is ever pasted. Tab in the open list to switch between the two: one more key for every plain paste. |
+| Pasting the next clip | **The hotkey pressed again while the list is open pastes the clip copied right after the one last pasted** (added 2026-11-29). A run starts with an ordinary pick, and nothing is switched on. | A hotkey of its own: one chord for each paste and the list never shows, but a second shortcut to register, record and store, with a default that takes that shortcut away from every app. A collecting mode switched on before copying: no digit at all, but a mode to start and stop, and a count to show. Starting from the oldest clip copied since Vassago last pasted: Vassago cannot see the user's own Command+V, so after ordinary copying and pasting the first press would paste something old. |
 | Secrets | **Skip anything the copying app marks as concealed or transient** (the nspasteboard.org markers, which KeePassXC and 1Password set). | Recognising password managers by name: every one is a new case. |
 | Signing | **The existing "Agares Dev" certificate.** It is already in the login keychain, and the permissions are tied to the signer, so they survive rebuilds. | A new "Vassago Dev" certificate: a second keychain item and a second pair of release secrets for no gain. Ad hoc signing: the Accessibility grant would be lost on every build. |
 | Shared code | **Copied from Agares** and cut down, about 950 lines. | A Swift package shared by both apps: a third repository and a version to manage, for code that is small and rarely changes. |
@@ -188,6 +189,14 @@ The hotkey opens a native menu at the mouse pointer, with every clip, newest fir
   - Option changes the character a key types: Option+1 is `¡` on the US layout. So the event tap asks the key event for its character without Option. Shift still counts, as it must on a layout with its digits on Shift.
   - Option held at a click does the same, in this list and in the menu bar item's. It is read from the click's own event: the menu's action arrives after the closing animation, when the key may already be up.
   - Without the tap (no Accessibility) only the click can ask for plain text. The menu's own key equivalents are the bare digits, and Option with a digit matches none of them.
+- **The next clip** (added 2026-11-29). The hotkey pressed again while the list is open pastes the clip copied right after the one last pasted, which is the row above it, and closes the list at once, as a digit does. With five order codes copied, the hotkey then 5 pastes the first, and after that the hotkey pressed twice pastes each of the rest in the order copied.
+  - The clip last pasted is the one the last pick wrote to the clipboard, whichever way it was picked: in this list, in the menu bar item's, by this press, or by a click in the panel. It is kept in memory only, so after a restart there is none until a pick. It is set when the pick starts, not when the write is done: the hotkey works again before then, and a quick press would otherwise paste the same clip twice. A pick whose data is gone still sets it, and that clip leaves the history.
+  - Its row carries a tick, in this list and in the menu bar item's.
+  - A copy made in between does not end the run. It is the newest clip, and is reached in its turn. A copy of a clip already in the history is the exception (section 3): the older clip leaves and the copy is a new clip on top. Copied again, the clip last pasted ends the run, and the next press beeps. A clip not yet reached moves to the top and comes last.
+  - When there is no next clip, the system beep sounds and the list stays open. That is so when nothing was picked since launch, when the clip last pasted is the newest, and when it has left the history.
+  - During a search the press does nothing, and neither do the repeats of a key held down.
+  - The clip is pasted with its formatting. Option cannot ask for plain text here: with Option added the keys are no longer the hotkey, and a hotkey that has Option in it would make every such paste plain.
+  - It needs the event tap, and so Accessibility. While the list is open the hotkey is an ordinary key (section 6), and only the tap reads it.
 - With an empty history the list is one disabled row, "Nothing copied yet".
 - Each missing permission adds a row above the clips, clipboard access first: "Clipboard access is off…", which opens the panel, and "Grant Accessibility to paste directly…", which opens the Settings pane.
 
@@ -313,7 +322,7 @@ To read the history from Terminal, across launches:
 | `[settings]` | Every setting at launch, then each change, and Reset to Defaults |
 | `[perm]` | Both permissions at launch, then each change; the one read that asks for clipboard access; how Reset Permission ended |
 | `[hotkey]` | Registered, or refused with macOS's status; a recording started or cancelled |
-| `[list]` | Opened, with the number of clips, whether its key tap runs, and the app in front; closed, with whether a key picked a row and whether a search ran; the hotkey pressed while the list is open; the key tap switched off by macOS |
+| `[list]` | Opened, with the number of clips, whether its key tap runs, and the app in front; closed, with whether a key picked a row and whether a search ran; the hotkey pressed while the list is open, and whether that picked the next clip; the key tap switched off by macOS |
 | `[pick]` | The clip put on the clipboard, the change it became, and whether it went as plain text; Command+V pressed and the app in front, or not pasted for want of Accessibility; a clip whose data is gone |
 | `[clip]` | Each change, by the clipboard's counter: recorded (kind, bytes, types kept, app in front, clips pushed out), skipped (the marker; the types offered when none is kept; over 20 MB; an image that cannot be read), not read while recording is off, or found empty. The clipboard emptied (section 3.6). A look that took over 100 ms. Looks more than 2 seconds apart, noted at most once a minute, and not between going to sleep and the wake, when macOS runs the watcher only now and then. |
 | `[history]` | A clip deleted, the history cleared, clips pushed out by new limits |
@@ -377,7 +386,7 @@ One process, a menu bar app (`LSUIElement`), with no telemetry. Bundle id `com.q
 
 | File | From | What it holds |
 | --- | --- | --- |
-| `Sources/VassagoEngine/History.swift` | New | `Clip`, `History`, `title(forText:)`, `reconcile(index:files:)` (section 4), and `skipMarker(among:)`, the markers of section 3.3 |
+| `Sources/VassagoEngine/History.swift` | New | `Clip`, `History`, `title(forText:)`, `reconcile(index:files:)` (section 4), `skipMarker(among:)`, the markers of section 3.3, and `clip(after:in:)`, the next clip of section 5.1 |
 | `Sources/VassagoEngine/Expiry.swift` | New | When the macOS clipboard is emptied (section 3.6) |
 | `Sources/VassagoEngine/Hotkey.swift` | Agares, cut down | `Modifiers`, `Hotkey` with a key always present, its presets (section 6), `HotkeyRecorder`, the key labels. No matcher, no modifiers-alone shape. |
 | `Sources/VassagoEngine/ListKeys.swift` | New | What a key pressed in the open list does: pick a row, with its formatting or as plain text, start a search, type into it, or stay with the menu (section 5.1) |
@@ -411,6 +420,7 @@ Not copied: the Telex engine, `KeyTap`, `Typist`, `scripts/make-cert.sh` (the ce
 - `Hotkey` validity, keycaps and name, the recorder, and `Version`: Agares's tests, less the cases for the parts left out. Vassago's own presets have a test of their own.
 - `Expiry`: the clipboard is emptied once it has held the same thing long enough; a new copy starts the wait again; nothing is emptied while the setting is Never, and switching it on counts from the copy; an emptied clipboard is left alone until the next copy.
 - `DiagnosticLog`: Agares's tests. The ring keeps the newest 500 lines; the report puts the header first and the lines oldest first; `clean` drops line breaks and anything outside its set, and clips at 80; a stored line is taken apart, a line of another shape is refused, and the stamp shows the time for today and the day for an earlier date.
+- `clip(after:in:)`: the clip after a given one is the row above it; there is none after the newest, after a clip that is not in the history, and after no clip.
 - `ListKeys`: a bare digit picks until a search starts and is typed after; Command with a digit picks only during a search; `/` starts a search and is text inside one; Delete, Return and Enter; Option with a digit, Return or Enter picks as plain text, with Command as well during a search, and Option with any other key stays with the menu; arrows, Esc, Tab and the other modifiers stay with the menu.
 
 **By hand**, since the rest needs the real clipboard, the permissions and other apps:
@@ -437,6 +447,7 @@ Not copied: the Telex engine, `KeyTap`, `Typist`, `scripts/make-cert.sh` (the ce
 | Reset to Defaults | With another hotkey recorded, 25 clips, After 5 minutes and Launch at login on, Reset puts all four back after its alert, and names the clips it deletes when there are more than 100. Cancel changes nothing. |
 | The list's search with Agares on | Letters typed after `/` reach the search, with Vietnamese switched on and off |
 | The hotkey pressed again | Run on 2026-11-29. With the list open, the hotkey pressed five more times and then Esc: the list closes and stays closed, and each extra press leaves a `[list]` line. |
+| The next clip | Run on 2026-11-29 with five clips already in the list. Straight after a restart the hotkey pressed twice beeps and leaves the list open. The hotkey then 5 pastes the clip of row 5. The hotkey pressed twice, four times over, pastes the clips of rows 4 to 1 in that order, and the tick moves up a row each time. One more such press beeps and leaves the list open. A click on a row in the panel, then the hotkey pressed twice, pastes the clip above that row. During a search the second press does nothing, and neither does the hotkey held down. Not tried: a copy made in the middle of a run. |
 | Plain text | Run on 2026-11-29. Bold text copied from a rich text document in TextEdit. The hotkey then a digit pastes it bold. The hotkey then Option with the same digit pastes it plain, and so do Option+Return on the highlighted row, Option held at a click in the list and in the menu bar item's list, and Option+Command with a digit during a search. A pick without Option afterwards is bold again. A screenshot picked with Option pastes as an image. With Agares on, Option with a digit still picks. |
 
 ## 11. To settle before building
@@ -468,7 +479,7 @@ The SDK header says the default is to ask. Why this build is allowed without ask
 ## 12. Out of scope
 
 - Searching a clip's text beyond its title, and a search in the menu bar item's list
-- A paste-next hotkey that works through the clips in the order copied
+- A hotkey of its own for the next clip, the next clip as plain text, going back a clip, and remembering the place across a restart
 - A setting that pastes every pick as plain text, plain text from a click in the panel, and a hint in the list that Option does this
 - Pinned or favourite clips, and editing a clip
 - Sync between Macs
