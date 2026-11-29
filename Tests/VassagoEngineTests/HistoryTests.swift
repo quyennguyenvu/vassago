@@ -141,3 +141,13 @@ func aCopyWithAMarkerIsNotRecorded(marker: String) {
     #expect(skipMarker(among: ["public.utf8-plain-text", "public.html", "public.png"]) == nil)
     #expect(skipMarker(among: []) == nil)
 }
+
+@Test func aPlainPickKeepsOnlyEachItemsPlainText() {
+    let items = [
+        ["public.utf8-plain-text": "a", "public.rtf": "b", "public.html": "c"],
+        ["public.png": "d"],
+        ["public.utf8-plain-text": "e"],
+    ]
+    #expect(plainText(of: items) == [["public.utf8-plain-text": "a"], ["public.utf8-plain-text": "e"]])
+    #expect(plainText(of: [["public.png": "d"]]).isEmpty)
+}

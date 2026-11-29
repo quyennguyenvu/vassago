@@ -8,6 +8,8 @@ final class HistoryMenu: NSObject {
     private var list: NSMenu?
     /// The row a key picked, until the pop-up has closed.
     private var picked: NSMenuItem?
+    /// Whether that key asked for plain text. Nil when no key picked: a click's own event says.
+    private var pickedPlain: Bool?
     /// The pop-up's first row, which shows the search. Nil without the key tap: nothing could be typed.
     private var searchRow: NSMenuItem?
     /// What has been typed since `/` started a search in the pop-up. Nil until then.
@@ -54,6 +56,7 @@ final class HistoryMenu: NSObject {
             self.picked = nil
             NSApp.sendAction(picked.action!, to: picked.target, from: picked)
         }
+        pickedPlain = nil
     }
 
     /// Takes the keys that pick a row or type into the search while the pop-up is open. A row picked
@@ -77,15 +80,20 @@ final class HistoryMenu: NSObject {
 
     /// True when the key was used here and is kept from the menu: it picked a row or went into the search.
     private func take(_ event: CGEvent) -> Bool {
-        guard let list, let key = NSEvent(cgEvent: event), let typed = key.characters else { return false }
+        guard let list, let key = NSEvent(cgEvent: event) else { return false }
+        let flags = key.modifierFlags
+        // Option changes what a key types: Option+1 is ¡. Asked only then, since a key another app
+        // typed as text has that text in `characters` alone.
+        guard let typed = flags.contains(.option) ? key.characters(byApplyingModifiers: flags.subtracting(.option)) : key.characters else { return false }
         let shown = list.items.filter { $0.representedObject != nil && !$0.isHidden }
-        switch ListKeys.keyPressed(typed, held: AppModel.modifiers(key.modifierFlags), searching: query != nil) {
-        case .pick(let number):
-            return close(picking: number <= shown.count ? shown[number - 1] : nil)
-        case .pickCurrent:
+        let outcome = ListKeys.keyPressed(typed, held: AppModel.modifiers(flags), searching: query != nil)
+        switch outcome {
+        case .pick(let number), .pickPlain(let number):
+            return close(picking: number <= shown.count ? shown[number - 1] : nil, plain: outcome == .pickPlain(number))
+        case .pickCurrent, .pickCurrentPlain:
             let highlighted = list.highlightedItem.flatMap { $0.isHidden ? nil : $0 }
             // No row can be highlighted from code, so Return on a search takes its top match.
-            return close(picking: highlighted ?? (query == nil ? nil : shown.first))
+            return close(picking: highlighted ?? (query == nil ? nil : shown.first), plain: outcome == .pickCurrentPlain)
         case .startSearch:
             guard searchRow != nil else { return false }
             query = ""
@@ -101,9 +109,10 @@ final class HistoryMenu: NSObject {
     }
 
     /// True when there is such a row: the pop-up then closes at once, and `popUp` acts on the row.
-    private func close(picking row: NSMenuItem?) -> Bool {
+    private func close(picking row: NSMenuItem?, plain: Bool) -> Bool {
         guard let row, row.action != nil else { return false }
         picked = row
+        pickedPlain = plain
         list?.cancelTrackingWithoutAnimation()
         return true
     }
@@ -174,7 +183,9 @@ final class HistoryMenu: NSObject {
             Diagnostics.note("[pick] the row's clip is no longer in the history")
             return
         }
-        model.pick(clip, paste: true)
+        // A click's Option is read from its own event: the action arrives after the menu's closing
+        // animation, when the key may already be up.
+        model.pick(clip, paste: true, plain: pickedPlain ?? (NSApp.currentEvent?.modifierFlags.contains(.option) == true))
     }
 
     @objc private func openPanel() {

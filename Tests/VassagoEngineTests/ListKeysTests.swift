@@ -49,6 +49,30 @@ func theRestStaysWithTheMenu(searching: Bool) {
     }
     #expect(ListKeys.keyPressed("a", held: [.control], searching: searching) == .pass)
     #expect(ListKeys.keyPressed("a", held: [.command], searching: searching) == .pass)
-    #expect(ListKeys.keyPressed("1", held: [.option], searching: searching) == .pass)
     #expect(ListKeys.keyPressed("1", held: [.control, .command], searching: searching) == .pass)
+}
+
+@Test func optionWithADigitPicksAsPlainText() {
+    #expect(ListKeys.keyPressed("3", held: [.option], searching: false) == .pickPlain(3))
+    // A layout that types digits with Shift held.
+    #expect(ListKeys.keyPressed("1", held: [.option, .shift], searching: false) == .pickPlain(1))
+    #expect(ListKeys.keyPressed("0", held: [.option], searching: false) == .pass)
+    // During a search a pick takes Command, with Option as without.
+    #expect(ListKeys.keyPressed("3", held: [.option, .command], searching: true) == .pickPlain(3))
+    #expect(ListKeys.keyPressed("1", held: [.option], searching: true) == .pass)
+    #expect(ListKeys.keyPressed("3", held: [.option, .command], searching: false) == .pass)
+}
+
+@Test(arguments: [false, true])
+func optionWithReturnOrEnterPicksTheCurrentRowAsPlainText(searching: Bool) {
+    #expect(ListKeys.keyPressed("\r", held: [.option], searching: searching) == .pickCurrentPlain)
+    #expect(ListKeys.keyPressed("\u{3}", held: [.option], searching: searching) == .pickCurrentPlain)
+}
+
+@Test(arguments: [false, true])
+func optionWithAnyOtherKeyStaysWithTheMenu(searching: Bool) {
+    // A letter, the key that starts a search, Delete, and a dead key.
+    for typed in ["a", "/", "\u{7F}", ""] {
+        #expect(ListKeys.keyPressed(typed, held: [.option], searching: searching) == .pass)
+    }
 }

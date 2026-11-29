@@ -84,8 +84,8 @@ final class Clipboard {
     }
 
     /// Puts the clip back on the clipboard, then calls `done` on the main thread: false when its data is gone
-    /// or macOS refused the write.
-    func put(_ clip: Clip, done: @escaping (Bool) -> Void) {
+    /// or macOS refused the write. `plain` leaves a text clip only its plain text.
+    func put(_ clip: Clip, plain: Bool, done: @escaping (Bool) -> Void) {
         queue.async { [self] in
             guard let payload = store.payload(of: clip.id) else {
                 Diagnostics.note("[pick] \(clip.kind.rawValue) \(clip.id.prefix(8)): its data is gone, clip dropped")
@@ -93,7 +93,9 @@ final class Clipboard {
                 DispatchQueue.main.async { done(false) }
                 return
             }
-            let items = payload.map { types -> NSPasteboardItem in
+            // An image has no plain text, and a files clip's is only the file's name.
+            let plain = plain && clip.kind == .text
+            let items = (plain ? plainText(of: payload) : payload).map { types -> NSPasteboardItem in
                 let item = NSPasteboardItem()
                 for (type, data) in types {
                     item.setData(data, forType: NSPasteboard.PasteboardType(type))
@@ -104,7 +106,7 @@ final class Clipboard {
             items.first?.setString("1", forType: Self.own)
             let count = pasteboard.clearContents()
             let written = pasteboard.writeObjects(items)
-            Diagnostics.note("[pick] \(clip.kind.rawValue) \(clip.id.prefix(8)) · \(clip.bytes) bytes · "
+            Diagnostics.note("[pick] \(clip.kind.rawValue) \(clip.id.prefix(8)) · \(clip.bytes) bytes · \(plain ? "as plain text · " : "")"
                 + (written ? "put on the clipboard as change \(count)" : "macOS REFUSED the write, the clipboard is empty"))
             DispatchQueue.main.async { done(written) }
         }

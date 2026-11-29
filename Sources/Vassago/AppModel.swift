@@ -190,8 +190,8 @@ final class AppModel: ObservableObject {
     // MARK: The history
 
     /// Puts the clip on the clipboard. From a list outside the panel it is then pasted into the app in front.
-    func pick(_ clip: Clip, paste: Bool) {
-        clipboard.put(clip) { [weak self] found in
+    func pick(_ clip: Clip, paste: Bool, plain: Bool = false) {
+        clipboard.put(clip, plain: plain) { [weak self] found in
             guard found else {
                 NSSound.beep()
                 return

@@ -115,3 +115,9 @@ private let skipMarkers: Set = [
 public func skipMarker(among types: [String]) -> String? {
     types.first(where: skipMarkers.contains)
 }
+
+/// A clip's clipboard items with only their plain text kept, as a pick with Option held writes them.
+/// An item with none is left out.
+public func plainText<Value>(of items: [[String: Value]]) -> [[String: Value]] {
+    items.map { $0.filter { $0.key == "public.utf8-plain-text" } }.filter { !$0.isEmpty }
+}

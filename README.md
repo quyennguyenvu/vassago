@@ -17,7 +17,7 @@ A clipboard history for macOS. Copy several things in one place, then paste each
 
 **The list never takes your cursor.** It is an ordinary macOS menu, so the app you are pasting into keeps the keyboard focus and the paste lands where you were typing.
 
-**Text, images and files.** Text keeps its formatting, screenshots show a thumbnail, and copied files paste as files. The history survives a restart.
+**Text, images and files.** Text keeps its formatting, or pastes without it when you hold Option. Screenshots show a thumbnail, and copied files paste as files. The history survives a restart.
 
 **It skips secrets.** Anything a password manager marks as concealed, as KeePassXC and 1Password do, is never recorded.
 
@@ -81,6 +81,7 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 - **Open the panel** from the menu bar item, or by opening Vassago again from Launchpad or Spotlight. It holds the on/off switch, the limits, the hotkey, the whole history, Launch at login, Reset to Defaults and Check for Updates. A click on a row copies it back; the × deletes it.
 - **Find an older clip** in the open list by pressing `/` and typing. The list narrows to the rows that contain the text, and digits are typed like any other character. Return pastes the top match, ⌘1 to ⌘9 paste the first nine, and Delete takes back a character. Until you press `/`, the digits pick as before. This needs the Accessibility permission. The panel has a **Search** field that narrows its history in the same way.
 - **A search ignores case and accents:** `don hang` finds `Đơn hàng`. Only the line a row shows is searched, not the rest of the clip.
+- **Paste without the formatting** by holding Option (⌥) as you pick: ⌥ with the digit, with Return, or with the click. During a search it is ⌥⌘ with the digit. The text arrives with no font, colour or link, and the clip keeps its formatting in the list for next time. Images and files paste as they always do. The keys need the Accessibility permission.
 - **Change the hotkey** in the panel. Click one of the three ready-made chips, ⌃⌘V, ⌃⌥V or ⌃⇧V, or press **Record…** and then the shortcut you want. A recorded shortcut shows beside **Record…**, and a click on a ready-made chip takes you back without recording again. A recorded shortcut must include Control, Option or Command. Command+V alone is not accepted: Vassago presses it itself to paste a pick.
 - **Vassago lives in the menu bar.** Its Dock icon is there only while the panel is open.
 - **Closing the panel does not quit Vassago**, and neither do ⌘Q or the Dock's Quit. To quit, click the menu bar item and choose **Quit Vassago**.
