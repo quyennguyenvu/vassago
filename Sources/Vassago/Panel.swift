@@ -27,7 +27,10 @@ final class Panel: NSObject, NSWindowDelegate {
         // The Dock icon exists only while the panel is open.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        let opening = !window.isVisible
         window.makeKeyAndOrderFront(nil)
+        // With keyboard navigation on, macOS focuses the first control and rings it. Tab still starts there.
+        if opening { window.makeFirstResponder(nil) }
     }
 
     func close() {
@@ -130,9 +133,14 @@ private struct PanelView: View {
         }
         // In the corner beside the name: the footer's rows are full while a permission is missing.
         .overlay(alignment: .topTrailing) {
-            Button("Diagnostics ›", action: model.showDiagnostics)
-                .buttonStyle(.link)
-                .font(.system(size: 12))
+            Button(action: model.showDiagnostics) {
+                Image(systemName: "waveform.path.ecg")
+                    .font(.system(size: 14))
+                    .foregroundColor(Palette.text2)
+            }
+            .buttonStyle(.plain)
+            .help("Diagnostics")
+            .accessibilityLabel("Diagnostics")
         }
     }
 

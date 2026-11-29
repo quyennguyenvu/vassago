@@ -278,6 +278,8 @@ Each row is labelled for VoiceOver with its title and kind, and each × with "De
 
 The panel opens at launch only while Accessibility is missing, or the history is switched on and clipboard access is not allowed.
 
+No control holds the keyboard focus when the panel opens (added 2026-11-29). With keyboard navigation switched on in System Settings, macOS gave the focus and its ring to the first control, the Diagnostics button, at every opening. The window now takes the focus itself as it opens, and Tab still starts at the first control.
+
 ### 7.2 The menu bar item
 
 The item shows the SF Symbol `doc.on.clipboard`, followed by a dot when a newer release is known. While the history is switched on but clipboard access is not allowed, it shows `⚠` instead.
@@ -307,7 +309,7 @@ Added 2026-11-27. It follows Agares's diagnostics (Agares diagnostics spec) for 
 - **What is never recorded.** Nothing that was copied: no text, no title, no file name, no search. A line holds sizes, the names of clipboard types, the first eight characters of a clip's id, error domains and codes, and the bundle ids of apps. Text Vassago did not write (bundle ids, type names, error domains) goes through `DiagnosticLog.clean` first, so a line break in it cannot forge a line.
 - **Store.** `DiagnosticLog`, in the engine, is a ring of the newest 500 lines in memory. `Diagnostics`, in the app, stamps each line to the millisecond and appends it under a lock, since the clipboard queue writes lines as well as the main thread.
 - **Mirror.** Each line also goes to the unified log (subsystem `com.quyennguyenvu.vassago`, category `diagnostics`, level notice, marked public), so the history outlives a crash and a restart.
-- **The page** is laid over the panel's settings, which stay underneath and keep the window's size. It has Back, Copy, the state of this moment, then the lines, newest first. It is reached from Diagnostics… in the menu bar menu and from a link in the panel's top right corner, and closing the panel puts it back on its settings. A line written while the page is open appears at once; the state is read again on the two-second tick.
+- **The page** is laid over the panel's settings, which stay underneath and keep the window's size. It has Back, Copy, the state of this moment, then the lines, newest first. It is reached from Diagnostics… in the menu bar menu and from the pulse icon in the panel's top right corner (Agares's; a text link until 2026-11-29), and closing the panel puts it back on its settings. A line written while the page is open appears at once; the state is read again on the two-second tick.
 - **Copy** puts the report on the clipboard: three header lines (version, macOS and uptime; the settings; the state), a blank line, then the ring, oldest first. The write carries Vassago's own marker (section 3.3), so the report is not recorded in the history.
 
 To read the history from Terminal, across launches:
@@ -449,6 +451,7 @@ Not copied: the Telex engine, `KeyTap`, `Typist`, `scripts/make-cert.sh` (the ce
 | The hotkey pressed again | Run on 2026-11-29. With the list open, the hotkey pressed five more times and then Esc: the list closes and stays closed, and each extra press leaves a `[list]` line. |
 | The next clip | Run on 2026-11-29 with five clips already in the list. Straight after a restart the hotkey pressed twice beeps and leaves the list open. The hotkey then 5 pastes the clip of row 5. The hotkey pressed twice, four times over, pastes the clips of rows 4 to 1 in that order, and the tick moves up a row each time. One more such press beeps and leaves the list open. A click on a row in the panel, then the hotkey pressed twice, pastes the clip above that row. During a search the second press does nothing, and neither does the hotkey held down. Not tried: a copy made in the middle of a run. |
 | Plain text | Run on 2026-11-29. Bold text copied from a rich text document in TextEdit. The hotkey then a digit pastes it bold. The hotkey then Option with the same digit pastes it plain, and so do Option+Return on the highlighted row, Option held at a click in the list and in the menu bar item's list, and Option+Command with a digit during a search. A pick without Option afterwards is bold again. A screenshot picked with Option pastes as an image. With Agares on, Option with a digit still picks. |
+| The focus at opening | Run on 2026-11-29 with keyboard navigation on. The panel opens with no focus ring. Tab goes to Diagnostics, then to Keep clipboard history. Closed with that checkbox focused and opened again, it has no ring again. With the icon that replaced the link the panel still opens with no ring, and Tab was not pressed again. Not tried: keyboard navigation off, where the search field used to take the focus. |
 
 ## 11. To settle before building
 
