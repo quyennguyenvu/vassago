@@ -26,11 +26,6 @@ final class HistoryMenu: NSObject {
 
     /// Opens the whole history at the mouse pointer. A menu leaves the keyboard focus with the app in front.
     func popUp() {
-        // The hotkey still arrives while the list is open.
-        guard list == nil else {
-            Diagnostics.note("[list] hotkey pressed while the list is open, ignored")
-            return
-        }
         let menu = NSMenu()
         addPermissionRows(to: menu)
         let tap = keyTap()
@@ -82,6 +77,11 @@ final class HistoryMenu: NSObject {
     private func take(_ event: CGEvent) -> Bool {
         guard let list, let key = NSEvent(cgEvent: event) else { return false }
         let flags = key.modifierFlags
+        // The hotkey is unregistered while the list is open, so pressed again it arrives here as a key.
+        if key.keyCode == model.hotkey.keyCode, AppModel.modifiers(flags) == model.hotkey.modifiers {
+            if !key.isARepeat { Diagnostics.note("[list] hotkey pressed while the list is open, ignored") }
+            return true
+        }
         // Option changes what a key types: Option+1 is ¡. Asked only then, since a key another app
         // typed as text has that text in `characters` alone.
         guard let typed = flags.contains(.option) ? key.characters(byApplyingModifiers: flags.subtracting(.option)) : key.characters else { return false }

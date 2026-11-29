@@ -83,6 +83,8 @@ final class AppModel: ObservableObject {
     private let defaults = UserDefaults.standard
     private let clipboard = Clipboard()
     private let globalHotkey = GlobalHotkey()
+    /// True while the list the hotkey opened is showing. The hotkey is unregistered for that long.
+    private var listOpen = false
     private var recorder: Any?
     private var thumbnails: [String: NSImage] = [:]
 
@@ -113,7 +115,17 @@ final class AppModel: ObservableObject {
         }
         clipboard.start(maxCount: maxClips, maxBytes: maxMegabytes * 1_000_000)
         clipboard.setClearing(afterMinutes: clearMinutes)
-        globalHotkey.onPress = { [weak self] in self?.onHotkey() }
+        globalHotkey.onPress = { [weak self] in
+            guard let self else { return }
+            // macOS holds back a press made while the list is open and delivers it once the list has closed,
+            // where it opened the list again. Unregistered for that long, the hotkey is an ordinary key.
+            // shortcut: a press made while another menu is open still waits and opens the list after it, drop it by its event time if that bites.
+            globalHotkey.unregister()
+            listOpen = true
+            onHotkey()
+            listOpen = false
+            if !globalHotkey.register(hotkey, noted: false) { hotkeyRefused = true }
+        }
         hotkeyRefused = !globalHotkey.register(hotkey)
         requestAccessibility()
         if keepsHistory, access == .neverAsked { clipboard.ask() }
@@ -170,7 +182,7 @@ final class AppModel: ObservableObject {
     /// What is true right now, and whether each is as it should be.
     private var facts: [Diagnostics.Fact] {
         let megabytes = String(format: "%.1f", Double(clips.reduce(0) { $0 + $1.bytes }) / 1_000_000)
-        let registered = globalHotkey.isRegistered
+        let registered = globalHotkey.isRegistered || listOpen
         return [
             Diagnostics.Fact(name: "Clipboard access", value: access.rawValue, fine: access == .allowed),
             Diagnostics.Fact(name: "Accessibility", value: trusted ? "granted" : "MISSING", fine: trusted),

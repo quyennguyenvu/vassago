@@ -11,7 +11,7 @@ final class GlobalHotkey {
 
     init() {
         var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        // The dispatcher target also delivers the press while a menu is open.
+        // A press made while a menu is open arrives only once the menu has closed.
         let status = InstallEventHandler(
             GetEventDispatcherTarget(),
             { _, _, context in
@@ -28,8 +28,9 @@ final class GlobalHotkey {
         registration != nil
     }
 
-    /// False when macOS refuses the shortcut. Nothing is registered then.
-    func register(_ hotkey: Hotkey) -> Bool {
+    /// False when macOS refuses the shortcut. Nothing is registered then. Without `noted`, only a refusal
+    /// leaves a diagnostics line.
+    func register(_ hotkey: Hotkey, noted: Bool = true) -> Bool {
         unregister()
         var modifiers = 0
         if hotkey.modifiers.contains(.control) { modifiers |= controlKey }
@@ -39,7 +40,11 @@ final class GlobalHotkey {
         let id = EventHotKeyID(signature: 0x5641_5353, id: 1)
         let status = RegisterEventHotKey(
             UInt32(hotkey.keyCode), UInt32(modifiers), id, GetEventDispatcherTarget(), 0, &registration)
-        Diagnostics.note(status == noErr ? "[hotkey] registered \(hotkey.name)" : "[hotkey] macOS refused \(hotkey.name): status \(status)")
+        if status != noErr {
+            Diagnostics.note("[hotkey] macOS refused \(hotkey.name): status \(status)")
+        } else if noted {
+            Diagnostics.note("[hotkey] registered \(hotkey.name)")
+        }
         return status == noErr
     }
 
