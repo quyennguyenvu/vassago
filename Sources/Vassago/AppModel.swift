@@ -66,6 +66,8 @@ final class AppModel: ObservableObject {
 
     /// What the diagnostics page shows while it is open; nil while the settings show.
     @Published private(set) var diagnostics: Diagnostics.Page?
+    /// True for a moment after the diagnostics report is copied.
+    @Published private(set) var diagnosticsCopied = false
 
     /// The clip a click in the panel has just copied, for a moment.
     @Published private(set) var copied: String?
@@ -172,7 +174,13 @@ final class AppModel: ObservableObject {
 
     /// Puts the diagnostics report on the clipboard. It is not recorded in the history.
     func copyDiagnostics() {
+        // Not .disabled on the button: that would grey out the green check.
+        guard !diagnosticsCopied else { return }
         clipboard.put(text: Diagnostics.report(settings: settingsLine, facts: facts))
+        diagnosticsCopied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            self?.diagnosticsCopied = false
+        }
     }
 
     private var settingsLine: String {

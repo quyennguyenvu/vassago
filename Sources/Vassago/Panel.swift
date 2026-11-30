@@ -83,7 +83,7 @@ private struct PanelView: View {
             .accessibilityHidden(model.diagnostics != nil)
             .overlay {
                 if let page = model.diagnostics {
-                    DiagnosticsPage(page: page, back: model.hideDiagnostics, copy: model.copyDiagnostics)
+                    DiagnosticsPage(page: page, back: model.hideDiagnostics, copy: model.copyDiagnostics, copied: model.diagnosticsCopied)
                 }
             }
             .padding(EdgeInsets(top: 40, leading: 28, bottom: 24, trailing: 28))
@@ -338,6 +338,7 @@ private struct DiagnosticsPage: View {
     let page: Diagnostics.Page
     let back: () -> Void
     let copy: () -> Void
+    let copied: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -347,8 +348,20 @@ private struct DiagnosticsPage: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(Palette.text2)
                 Spacer()
-                Button("Copy", action: copy)
-                    .help("Copies these lines, with the settings and the state above, as text.")
+                Button(action: copy) {
+                    HStack(spacing: 4) {
+                        if copied {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(Palette.ok)
+                                .accessibilityHidden(true)
+                        }
+                        Text(copied ? "Copied" : "Copy")
+                    }
+                    // Wide enough for the check and "Copied", so the button keeps its size.
+                    .frame(width: 60)
+                }
+                .help("Copies these lines, with the settings and the state above, as text.")
             }
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(page.facts.indices, id: \.self) { index in
