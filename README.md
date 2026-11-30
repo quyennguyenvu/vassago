@@ -52,7 +52,7 @@ xattr -dr com.apple.quarantine /Applications/Vassago.app
 | Permission | Where | Why |
 | --- | --- | --- |
 | Accessibility | **Privacy & Security → Accessibility → Vassago** | Vassago presses Command+V for you when you pick a clip. While the list is open, and only then, it also takes the digit and Return keys itself, so that the pick pastes at once. Without it, a pick only puts the clip on the clipboard. |
-| Clipboard access | Usually nothing to do | Vassago reads the clipboard each time you copy. On macOS 27.2 it is allowed to without asking. If macOS does ask, or the menu bar shows `⚠`, choose **Always Allow** for Vassago under **Privacy & Security → Paste from Other Apps**. |
+| Clipboard access | Usually nothing to do | Vassago reads the clipboard each time you copy. On macOS 27.2 it is allowed to without asking. If macOS does ask, or the menu bar item has a yellow warning sign, choose **Always Allow** for Vassago under **Privacy & Security → Paste from Other Apps**. |
 
 ### Updating
 
@@ -103,7 +103,7 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 
 ### If something looks off
 
-- **`⚠` in the menu bar:** Vassago is not allowed to read the clipboard, so nothing is being recorded. Open the panel and press **Allow Clipboard Access…**, then choose **Always Allow** for Vassago.
+- **A yellow warning sign on the menu bar item:** a permission is missing. Without clipboard access nothing is being recorded: open the panel and press **Allow Clipboard Access…**, then choose **Always Allow** for Vassago. Without Accessibility a pick is copied but not pasted: grant it from the menu or the panel.
 - **Picking a clip copies but does not paste:** Accessibility is missing. Open the panel and press **Grant Accessibility…**. If Vassago is already switched on there, macOS is holding a permission from an older build: press **Reset Permission** instead, then switch it on again.
 - **The hotkey does nothing:** another app may own that shortcut. Record a different one in the panel.
 

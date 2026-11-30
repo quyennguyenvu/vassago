@@ -51,7 +51,9 @@ final class AppModel: ObservableObject {
     }
 
     /// Accessibility is granted, so a pick can press Command+V.
-    @Published private(set) var trusted = AXIsProcessTrusted()
+    @Published private(set) var trusted = AXIsProcessTrusted() {
+        didSet { stateChanged() }
+    }
     /// The next shortcut pressed in the panel becomes the hotkey.
     @Published private(set) var recording = false
     /// macOS would not register the shortcut just recorded.

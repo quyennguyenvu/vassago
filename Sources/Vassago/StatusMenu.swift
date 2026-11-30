@@ -1,6 +1,19 @@
 import AppKit
 import CoreServices
 
+/// The warning badge. Clicks pass through it to the menu bar button underneath.
+private final class Badge: NSImageView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    /// On the diagonal from the symbol's middle, past its lower right corner. Read from the button on
+    /// every resize, because the update dot moves the symbol and the item's width is not fixed.
+    override func resize(withOldSuperviewSize oldSize: NSSize) {
+        guard let button = superview as? NSButton, let cell = button.cell, let size = image?.size else { return }
+        let symbol = cell.imageRect(forBounds: button.bounds)
+        frame = NSRect(x: symbol.midX + 7 - size.width / 2, y: button.bounds.midY + 7 - size.height / 2, width: size.width, height: size.height)
+    }
+}
+
 /// The menu bar item, the Dock behaviour, and the rule that only the menu bar item can quit the app.
 final class StatusMenu: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = AppModel()
@@ -26,11 +39,29 @@ final class StatusMenu: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func refreshTitle() {
-        // The warning replaces the symbol while nothing can be recorded; the dot says a newer release is waiting.
-        let symbol = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Vassago")
-        statusItem.button?.image = model.cannotRecord ? nil : symbol
-        statusItem.button?.title = (model.cannotRecord ? "⚠" : "") + (model.availableVersion == nil ? "" : " •")
+        if statusItem.button?.image == nil {
+            statusItem.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Vassago")
+        }
+        // The dot says a newer release is waiting.
+        let title = model.availableVersion == nil ? "" : " •"
+        if statusItem.button?.title != title { statusItem.button?.title = title }
+        let fine = model.trusted && !model.cannotRecord
+        if warningBadge.isHidden != fine { warningBadge.isHidden = fine }
     }
+
+    /// A small yellow sign at the lower right of the symbol while a permission is missing. A view of
+    /// its own laid over the button, so it takes no room and the symbol stays where it is.
+    private lazy var warningBadge: NSView = {
+        let size = NSImage.SymbolConfiguration(pointSize: 8, weight: .black)
+        // Its own colours: left as a template it would take the menu bar's text colour.
+        let colors = NSImage.SymbolConfiguration(paletteColors: [.black, .systemYellow])
+        let badge = Badge()
+        badge.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Permission missing")?
+            .withSymbolConfiguration(size.applying(colors))
+        statusItem.button?.addSubview(badge)
+        badge.resize(withOldSuperviewSize: .zero)
+        return badge
+    }()
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()

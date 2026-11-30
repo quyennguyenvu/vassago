@@ -282,7 +282,7 @@ No control holds the keyboard focus when the panel opens (added 2026-11-29). Wit
 
 ### 7.2 The menu bar item
 
-The item shows the SF Symbol `doc.on.clipboard`, followed by a dot when a newer release is known. While the history is switched on but clipboard access is not allowed, it shows `⚠` instead.
+The item shows the SF Symbol `doc.on.clipboard`, followed by a dot when a newer release is known. While Accessibility is missing, or the history is switched on but clipboard access is not allowed, a small yellow warning sign sits at the lower right of the symbol.
 
 Its menu, top to bottom:
 
