@@ -1,16 +1,18 @@
 import AppKit
 import CoreServices
 
-/// The warning badge. Clicks pass through it to the menu bar button underneath.
+/// A mark laid over the menu bar button: the warning sign, the update dot. Clicks pass through it to the button underneath.
 private final class Badge: NSImageView {
+    /// From the symbol's middle to the mark's, y downwards.
+    var offset = NSPoint.zero
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// On the diagonal from the symbol's middle, past its lower right corner. Read from the button on
-    /// every resize, because the update dot moves the symbol and the item's width is not fixed.
+    /// Read from the button on every resize: its width is not fixed, the eye's seconds pin it narrower.
     override func resize(withOldSuperviewSize oldSize: NSSize) {
         guard let button = superview as? NSButton, let cell = button.cell, let size = image?.size else { return }
         let symbol = cell.imageRect(forBounds: button.bounds)
-        frame = NSRect(x: symbol.midX + 7 - size.width / 2, y: button.bounds.midY + 7 - size.height / 2, width: size.width, height: size.height)
+        frame = NSRect(x: symbol.midX + offset.x - size.width / 2, y: button.bounds.midY + offset.y - size.height / 2, width: size.width, height: size.height)
     }
 }
 
@@ -27,19 +29,18 @@ final class StatusMenu: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
-        statusItem.button?.imagePosition = .imageLeading
         NSApp.mainMenu = Self.mainMenu()
 
-        model.stateChanged = { [weak self] in self?.refreshTitle() }
+        model.stateChanged = { [weak self] in self?.refreshItem() }
         model.onHotkey = { [weak self] in self?.historyMenu.popUp() }
         model.openPanel = { [weak self] in self?.panel.show() }
         Diagnostics.start()
         model.start()
-        refreshTitle()
+        refreshItem()
         if model.cannotRecord || !model.trusted { panel.show() }
     }
 
-    private func refreshTitle() {
+    private func refreshItem() {
         // For the seconds of a private copy the symbol says that nothing is being recorded.
         let symbol = model.copyingPrivately ? "eye.slash" : "doc.on.clipboard"
         if shownSymbol != symbol {
@@ -50,26 +51,32 @@ final class StatusMenu: NSObject, NSApplicationDelegate, NSMenuDelegate {
             statusItem.length = model.copyingPrivately ? statusItem.button?.fittingSize.width ?? NSStatusItem.variableLength : NSStatusItem.variableLength
             statusItem.button?.image = model.copyingPrivately ? image?.withSymbolConfiguration(NSImage.SymbolConfiguration(scale: .small)) : image
         }
-        // The dot says a newer release is waiting.
-        let title = model.availableVersion == nil ? "" : " •"
-        if statusItem.button?.title != title { statusItem.button?.title = title }
+        let latest = model.availableVersion == nil
+        if updateDot.isHidden != latest { updateDot.isHidden = latest }
         let fine = model.trusted && !model.cannotRecord
         if warningBadge.isHidden != fine { warningBadge.isHidden = fine }
     }
 
-    /// A small yellow sign at the lower right of the symbol while a permission is missing. A view of
-    /// its own laid over the button, so it takes no room and the symbol stays where it is.
+    /// A small yellow sign at the lower right of the symbol while a permission is missing.
     private lazy var warningBadge: NSView = {
         let size = NSImage.SymbolConfiguration(pointSize: 8, weight: .black)
         // Its own colours: left as a template it would take the menu bar's text colour.
         let colors = NSImage.SymbolConfiguration(paletteColors: [.black, .systemYellow])
+        return badge("exclamationmark.triangle.fill", "Permission missing", size.applying(colors), offset: NSPoint(x: 7, y: 7))
+    }()
+
+    /// A dot in the symbol's colour, in the margin at its upper right, while a newer release is waiting.
+    private lazy var updateDot = badge("circle.fill", "Update available", NSImage.SymbolConfiguration(pointSize: 4, weight: .regular), offset: NSPoint(x: 11, y: -6))
+
+    /// A view of its own laid over the button. It takes no room, so the symbol and the items beside this one stay where they are.
+    private func badge(_ symbol: String, _ description: String, _ configuration: NSImage.SymbolConfiguration, offset: NSPoint) -> NSView {
         let badge = Badge()
-        badge.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Permission missing")?
-            .withSymbolConfiguration(size.applying(colors))
+        badge.offset = offset
+        badge.image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)?.withSymbolConfiguration(configuration)
         statusItem.button?.addSubview(badge)
         badge.resize(withOldSuperviewSize: .zero)
         return badge
-    }()
+    }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
