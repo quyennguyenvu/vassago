@@ -19,7 +19,7 @@ A clipboard history for macOS. Copy several things in one place, then paste each
 
 **Text, images and files.** Text keeps its formatting, or pastes without it when you hold Option. Screenshots show a thumbnail, and copied files paste as files. The history survives a restart.
 
-**It skips secrets.** Anything a password manager marks as concealed, as KeePassXC and 1Password do, is never recorded.
+**It skips secrets.** Anything a password manager marks as concealed, as KeePassXC and 1Password do, is never recorded. For a secret from anywhere else, ⇧⌘C (Shift + Command + C) copies it without recording it.
 
 **Small and local.** About 2,200 lines of Swift with no third-party code. The only network request Vassago ever makes asks GitHub for the latest release number, at most once a day and when you choose Check for Updates. Nothing you copy leaves your Mac.
 
@@ -51,7 +51,7 @@ xattr -dr com.apple.quarantine /Applications/Vassago.app
 
 | Permission | Where | Why |
 | --- | --- | --- |
-| Accessibility | **Privacy & Security → Accessibility → Vassago** | Vassago presses Command+V for you when you pick a clip. While the list is open, and only then, it also takes the digit and Return keys itself, so that the pick pastes at once. Without it, a pick only puts the clip on the clipboard. |
+| Accessibility | **Privacy & Security → Accessibility → Vassago** | Vassago presses Command+V for you when you pick a clip, and Command+C when you press ⇧⌘C to copy without recording. While the list is open, and only then, it also takes the digit and Return keys itself, so that the pick pastes at once. Without it, a pick only puts the clip on the clipboard, and ⇧⌘C needs your own ⌘C after it. |
 | Clipboard access | Usually nothing to do | Vassago reads the clipboard each time you copy. On macOS 27.2 it is allowed to without asking. If macOS does ask, or the menu bar item has a yellow warning sign, choose **Always Allow** for Vassago under **Privacy & Security → Paste from Other Apps**. |
 
 ### Updating
@@ -83,13 +83,15 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 - **A search ignores case and accents:** `don hang` finds `Đơn hàng`. Only the line a row shows is searched, not the rest of the clip.
 - **Paste without the formatting** by holding Option (⌥) as you pick: ⌥ with the digit, with Return, or with the click. During a search it is ⌥⌘ with the digit. The text arrives with no font, colour or link, and the clip keeps its formatting in the list for next time. Images and files paste as they always do. The keys need the Accessibility permission.
 - **Paste the next clip** by pressing the hotkey again while the list is open: keep ⌃⌘ held and tap V twice. It pastes the clip you copied right after the one you last pasted. So pick the first of a run with its digit, and each double press after that pastes the one that follows. A tick marks the row last pasted, and Vassago beeps when no newer clip is left. Copying the clip you last pasted again moves it to the top and ends the run. This needs the Accessibility permission.
+- **Copy without recording** by pressing ⇧⌘C in place of ⌘C. The selection goes to the clipboard as you let go of the keys, and ⌘V pastes it as usual, but it never enters the history and is never written to disk. It is for a password shown on a page, or a token in a terminal. The menu bar item shows a crossed-out eye for 5 seconds, and while it shows nothing you copy is recorded, an ordinary ⌘C included. Without the Accessibility permission, press ⇧⌘C and then ⌘C within those 5 seconds. The shortcut is fixed. If you record ⇧⌘C as the hotkey for the list, the list has it and nothing copies without recording.
 - **Change the hotkey** in the panel. Click one of the three ready-made chips, ⌃⌘V, ⌃⌥V or ⌃⇧V, or press **Record…** and then the shortcut you want. A recorded shortcut shows beside **Record…**, and a click on a ready-made chip takes you back without recording again. A recorded shortcut must include Control, Option or Command. Command+V alone is not accepted: Vassago presses it itself to paste a pick.
 - **Vassago lives in the menu bar.** Its Dock icon is there only while the panel is open.
 - **Closing the panel does not quit Vassago**, and neither do ⌘Q or the Dock's Quit. To quit, click the menu bar item and choose **Quit Vassago**.
 
 ### Good to know
 
-- **The history is kept on your disk, not encrypted,** under `~/Library/Application Support/Vassago`, readable only by your account. A password copied from an app that does not mark it as concealed is saved like any other text. Delete it with the × in the panel, or clear everything with **Clear All**.
+- **The history is kept on your disk, not encrypted,** under `~/Library/Application Support/Vassago`, readable only by your account. A password copied with ⌘C from an app that does not mark it as concealed is saved like any other text, so copy it with ⇧⌘C instead. To remove one already saved, use the × in the panel, or clear everything with **Clear All**.
+- **⇧⌘C hides a copy from Vassago only.** macOS's own clipboard history in Spotlight, if you have it switched on, still records it, and Universal Clipboard still offers it to your other devices. It also stays on the clipboard until you copy something else, or until **Clear the macOS clipboard** empties it.
 - **100 clips or 200 MB**, whichever comes first. The oldest clips make room for new ones. A single copy over 20 MB is not kept.
 - **Change either limit** with the two pop-ups beside **Keep clipboard history** in the panel: 25 to 500 clips, and 50 MB to 1 GB. Lowering a limit deletes the oldest clips that no longer fit, after asking you first.
 - **Vassago can empty the macOS clipboard for you.** Set **Clear the macOS clipboard** in the panel to 1, 5, 10 or 30 minutes, or 1 hour. Once the clipboard has held the same thing that long, Vassago empties it: ⌘V then pastes nothing, and the clip is still in Vassago's list. The wait starts again with every copy and every pick. It is off (**Never**) by default.
@@ -106,6 +108,8 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 - **A yellow warning sign on the menu bar item:** a permission is missing. Without clipboard access nothing is being recorded: open the panel and press **Allow Clipboard Access…**, then choose **Always Allow** for Vassago. Without Accessibility a pick is copied but not pasted: grant it from the menu or the panel.
 - **Picking a clip copies but does not paste:** Accessibility is missing. Open the panel and press **Grant Accessibility…**. If Vassago is already switched on there, macOS is holding a permission from an older build: press **Reset Permission** instead, then switch it on again.
 - **The hotkey does nothing:** another app may own that shortcut. Record a different one in the panel.
+- **Something you copied is not in the list:** if the menu bar item showed a crossed-out eye, it was copied within 5 seconds of ⇧⌘C and was not recorded.
+- **⇧⌘C no longer does what it did in an app:** Vassago takes that shortcut from every app while it runs, and has no setting for it yet. Browsers pick an element for the inspector with it, Finder opens Computer, and VS Code opens a terminal. Give the command another shortcut in the app where it lets you, or quit Vassago to give the shortcut back.
 
 ### Reporting a problem
 
@@ -113,7 +117,7 @@ Click the menu bar item and choose **Diagnostics…**. The panel shows what Vass
 
 - **What happened since Vassago started:** each copy it recorded or skipped and why, each pick, each opening of the list, a permission or a setting that changed, a file it could not write, an update check that failed.
 - **Your settings:** the hotkey, the limits and the switches.
-- **What is true right now:** the two permissions, whether the hotkey is registered, how full the history is, whether the clipboard is being watched, whether macOS Secure Input is on, and the last app you were in.
+- **What is true right now:** the two permissions, whether the hotkey and the ⇧⌘C shortcut are registered, how full the history is, whether the clipboard is being watched, whether macOS Secure Input is on, and the last app you were in.
 
 It never holds anything you copied: no text, no title, no file name, and nothing you typed into a search. For each copy it does hold the size, the kinds of data on the clipboard (such as `public.html`), and the app that was in front. Nothing is sent anywhere. The report leaves your Mac only when you paste it, and copying it does not add it to the history.
 

@@ -33,6 +33,13 @@ import Testing
     #expect(Hotkey.presets.filter(\.isValid) == Hotkey.presets)
 }
 
+@Test func thePrivateCopyIsShiftCommandC() {
+    #expect(Hotkey.privateCopy == Hotkey(modifiers: [.shift, .command], keyCode: 8))
+    #expect(Hotkey.privateCopy.isValid)
+    #expect(Hotkey.privateCopy.name == "Shift + Command + C")
+    #expect(Hotkey.privateCopy != .standard)
+}
+
 @Test func showsKeycapsInMacOSOrder() {
     #expect(Hotkey.standard.keycaps == ["⌃", "⌘", "V"])
     #expect(Hotkey(modifiers: [.command, .shift, .control], keyCode: 49).keycaps == ["⌃", "⇧", "⌘", "Space"])

@@ -26,6 +26,9 @@ public struct Hotkey: Equatable {
     /// Control + Command + V, the default: pinky, thumb and index finger of one hand.
     public static let standard = Hotkey(modifiers: [.control, .command], keyCode: 9)
 
+    /// Shift + Command + C, the copy that is not recorded: the copy with Shift held. Apps with a command on it lose it. Never recorded in the panel.
+    public static let privateCopy = Hotkey(modifiers: [.shift, .command], keyCode: 8)
+
     /// The shortcuts the panel offers ready-made, the default first. Shift+Command+V and Option+Command+V
     /// are not among them: apps have paste commands of their own on those.
     public static let presets = [

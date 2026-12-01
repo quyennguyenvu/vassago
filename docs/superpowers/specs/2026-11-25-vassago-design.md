@@ -32,6 +32,7 @@ Vassago is a separate app from Agares and changes nothing in it. It copies Agare
 | Pasting without formatting | **Option held with a pick pastes the clip's plain text** (added 2026-11-29): Option with the digit, with Return, or with the click. It is chosen paste by paste, and adds no setting and no hotkey. | Shift with a pick: Shift already decides which character a key types, and on a keyboard layout with its digits on Shift every pick by digit would be plain. A second hotkey that opens the list for plain picks: one more shortcut to register, record and store. A switch in the panel: all or nothing, and while it is on no formatting is ever pasted. Tab in the open list to switch between the two: one more key for every plain paste. |
 | Pasting the next clip | **The hotkey pressed again while the list is open pastes the clip copied right after the one last pasted** (added 2026-11-29). A run starts with an ordinary pick, and nothing is switched on. | A hotkey of its own: one chord for each paste and the list never shows, but a second shortcut to register, record and store, with a default that takes that shortcut away from every app. A collecting mode switched on before copying: no digit at all, but a mode to start and stop, and a count to show. Starting from the oldest clip copied since Vassago last pasted: Vassago cannot see the user's own Command+V, so after ordinary copying and pasting the first press would paste something old. |
 | Secrets | **Skip anything the copying app marks as concealed or transient** (the nspasteboard.org markers, which KeePassXC and 1Password set). | Recognising password managers by name: every one is a new case. |
+| A secret no app marks | **A second hotkey, Shift+Command+C, copies without recording** (added 2026-12-01, section 3.7). Vassago presses Command+C in the app in front, and for 5 seconds from the press it reads no clipboard change. Nothing of the copy is read, so nothing reaches the disk. The shortcut is fixed: Command+C with Shift held, the user's choice. | Reading the selection through the Accessibility API and writing it with Vassago's own marker: no window of time at all, but only text, and apps that do not answer that query would need the Command+C route as well (Chrome and Electron apps are said not to answer by default; not tried here). A wait that ends a second after the copy lands, with 10 seconds for it to come, the first design: a slower copy is still caught and fewer ordinary copies are lost, but it is a rule with two times and a state to report, for a slow copy nobody has seen yet. A hotkey that deletes the newest clip after an ordinary copy: no key press to post, but two chords, and the secret is on disk until the second. A hotkey that switches recording off until it is pressed again: three presses for one password, and a pause left on loses copies without a sign. The list hotkey's modifiers with C, so that the two move together: a list hotkey with one modifier would take Control+C, the interrupt in a terminal, or Option+C, which types ç, or Command+C itself. A shortcut recorded in the panel: a second recorder and a second stored setting, in a panel with no height to spare. Control+Command+C, the first shortcut, the default list hotkey moved one key to the left: no app is known to have a command on it, where Shift+Command+C is taken from browsers, Finder and VS Code (section 6). Replaced the day it was built, at the user's wish. |
 | Signing | **The existing "Agares Dev" certificate.** It is already in the login keychain, and the permissions are tied to the signer, so they survive rebuilds. | A new "Vassago Dev" certificate: a second keychain item and a second pair of release secrets for no gain. Ad hoc signing: the Accessibility grant would be lost on every build. |
 | Shared code | **Copied from Agares** and cut down, about 950 lines. | A Swift package shared by both apps: a third repository and a version to manage, for code that is small and rarely changes. |
 
@@ -67,7 +68,8 @@ A copy is not recorded when:
 - it carries `com.quyennguyenvu.vassago.own`, the marker Vassago adds to what it writes itself (section 5.2);
 - it carries `com.apple.is-remote-clipboard`, which means it arrived from another device through Universal Clipboard, and reading it would make macOS fetch from that device;
 - nothing of section 3.2 is on it, or its only content is text that is empty or all whitespace;
-- what would be kept of it, after section 3.2, adds up to more than 20 MB.
+- what would be kept of it, after section 3.2, adds up to more than 20 MB;
+- it is a private copy (section 3.7, added 2026-12-01). Unlike the others, it is passed over before anything of it is read.
 
 ### 3.4 Kind and title
 
@@ -109,6 +111,33 @@ public struct Expiry {
     public mutating func emptied(count: Int)
 }
 ```
+
+### 3.7 A private copy
+
+Added 2026-12-01. Shift+Command+C copies what is selected in the app in front and keeps it out of the history: a password shown on a web page, a token in a terminal. Section 3.3 skips a secret only when the copying app marks it, and a browser or a terminal marks nothing. Before this, such a copy was recorded and had to be deleted in the panel afterwards.
+
+Vassago cannot make the copy itself: only the app in front knows what is selected. It can ask that app to copy, and the clipboard's counter does not say which change is the answer. So the rule goes by time: **for 5 seconds from the press, no clipboard change is read.**
+
+1. The shortcut is a hotkey of its own (section 6). Its press starts the 5 seconds, on the clipboard queue.
+2. Then, from that same queue, Vassago waits for the shortcut's keys to come up and posts Command+C to the app in front, as it posts Command+V for a pick (section 5.2). The 5 seconds start first, and on the queue that looks at the clipboard, so no look can fall between the two.
+3. The app in front copies, as it does for the user's own Command+C.
+4. A look that finds the counter moved within the 5 seconds takes the new number as seen and reads nothing of the change: neither its types nor its data. Nothing is written to disk.
+
+The copy is on the clipboard at once, like any other, and Command+V pastes it. The 5 seconds are not a delay. They are how long Vassago goes on not reading.
+
+- **Five seconds,** because most copies land within one tick. The rest is for a slow app, and for the user's own key (below).
+- **Every change in the window** is passed over, not only the first, since an app may move the counter twice for one copy. A change counts from the look that finds it, which can be 0.3 seconds after it landed.
+- **An empty clipboard counts.** Section 3.1 looks again when it finds the clipboard empty. A change in the window is taken as seen even then, so the data written a moment later without moving the counter is never looked at.
+- **The keys come up first.** A Command+C posted while Shift, Command and C are still down copies nothing: the scripted check of section 10 held them for 0.8 seconds, and the clipboard did not change. So Vassago waits until C is up and no modifier but Command is held, looking every 10 ms, and posts then. After 2 seconds it posts anyway. The 5 seconds still run from the press.
+- **Without Accessibility** no key is posted. The press only starts the 5 seconds, and the user presses Command+C within them. The same serves an app that copies with another key: the posted Command+C does nothing there, and the app's own copy made in the window is passed over.
+- **An ordinary copy made in the window is not recorded,** whether or not anything was copied privately. The menu bar item shows the window (section 7.2).
+- **A copy that lands after the window is recorded** like any other.
+- **Pressed again in the window,** the shortcut starts the 5 seconds again.
+- **Whatever the other settings.** With the history switched off, or without clipboard access, a change is not read anyway.
+- **Clearing** (section 3.6) treats a private copy as any other: it moved the counter, so the clipboard is emptied when its time is up. A private copy is in no list, so after that it is gone.
+- **Only Vassago passes it over.** Spotlight's clipboard history, Universal Clipboard and any other clipboard manager see a private copy as they see every copy.
+
+The window is one stored time and one comparison in the watcher. It has no type in the engine and no unit test, and section 10 has the checks made by hand.
 
 ## 4. Storage
 
@@ -214,7 +243,7 @@ A files clip is written back as the same file references. If a file has since be
 
 ### 5.3 Alongside Agares
 
-Agares's key hook sees the Command+V that Vassago posts. It passes it through untouched: by default it leaves alone every key another app typed, and with that option off it still passes any key pressed with Command (Agares spec, 3.2). Digits typed into the open list are not letters, so Agares does not convert them.
+Agares's key hook sees the Command+V that Vassago posts. It passes it through untouched: by default it leaves alone every key another app typed, and with that option off it still passes any key pressed with Command (Agares spec, 3.2). Digits typed into the open list are not letters, so Agares does not convert them. The Command+C posted for a private copy (section 3.7) is a key pressed with Command too, and passes the same way.
 
 ## 6. The hotkey
 
@@ -226,6 +255,13 @@ A hotkey is a set of modifiers (Control, Option, Shift, Command) with one key. I
 - **While the list is open** (added 2026-11-29) the hotkey is unregistered, and it is registered again when the list closes. macOS delivers a hotkey press made while a menu is open only once the menu has closed, so each extra press opened the list again after it closed (seen on macOS 27.2.1). Unregistered, the shortcut pressed again is an ordinary key, which the event tap of section 5.1 takes. Registering again leaves a `[hotkey]` line only when macOS refuses. A press made while another menu is open, the menu bar item's for one, is still held back and opens the list afterwards.
 - **Recording:** Record… in the panel unregisters the current hotkey, so that pressing it again can be captured, and sends the panel window's key presses to the recorder. The next valid combination becomes the hotkey. Escape alone, or the panel losing focus, cancels and registers the previous hotkey again.
 - **Storage:** `UserDefaults` keys `hotkeyModifiers` (bit set) and `hotkeyKeyCode`. A stored value that is not valid falls back to the default.
+- **The private copy** (added 2026-12-01, section 3.7) has a hotkey of its own, Shift+Command+C. It is fixed: no recorder, nothing stored, and Reset to Defaults has nothing to put back.
+  - It is registered when the app starts, under an id of its own. Until now one hotkey was registered and its handler answered every press. Each handler now reads the id of the hotkey pressed and passes on a press that is not its own.
+  - While the list is open it is unregistered together with the list's hotkey. A press held back by the open menu would copy once the list had closed.
+  - While a hotkey is being recorded it is unregistered too, so Shift+Command+C can be recorded as the list's hotkey. For as long as the list has that shortcut there is no private copy.
+  - It takes Shift+Command+C from every app, as any registered hotkey takes its shortcut: a browser's element picker, Finder's Computer, VS Code's external terminal. There is no setting for it. The user gives the app's command another shortcut, or goes without it.
+  - If macOS refuses it there is no private copy. A `[hotkey]` line and the Diagnostics page say so; the panel shows nothing.
+  - Like every registered hotkey, it takes its shortcut away from every app.
 
 ## 7. The panel and the menu bar
 
@@ -284,6 +320,8 @@ No control holds the keyboard focus when the panel opens (added 2026-11-29). Wit
 
 The item shows the SF Symbol `doc.on.clipboard`, followed by a dot when a newer release is known. While Accessibility is missing, or the history is switched on but clipboard access is not allowed, a small yellow warning sign sits at the lower right of the symbol.
 
+For the 5 seconds of a private copy (section 3.7, added 2026-12-01) the symbol is `eye.slash`, whether or not anything was copied. For as long as it shows, a copy is not recorded. It is drawn at the small symbol scale, and for as long as it shows, the item's length is pinned to what the clipboard symbol takes, so the items beside it stay where they are. No scale of the eye is as wide as the clipboard: at the default scale the item grew by 4 points for those seconds, and at the small one alone it shrank by 1. Measured through the AX tree on 2026-12-01 with the length pinned: none of the 12 other menu bar items moved. An update dot that arrives during those seconds may be cut off until they end. The main thread times the symbol itself, from the same press as the clipboard queue's window, so the two can differ by a few milliseconds. VoiceOver reads the item as "Vassago, private copy" meanwhile.
+
 Its menu, top to bottom:
 
 - "Clipboard access is off…" and "Grant Accessibility to paste directly…" (each only while that permission is missing)
@@ -323,16 +361,16 @@ To read the history from Terminal, across launches:
 | `[app]` | Started, with the version, macOS and process id; going to sleep; woke from sleep; quitting. A start with no quit before it was a crash or a force-quit. |
 | `[settings]` | Every setting at launch, then each change, and Reset to Defaults |
 | `[perm]` | Both permissions at launch, then each change; the one read that asks for clipboard access; how Reset Permission ended |
-| `[hotkey]` | Registered, or refused with macOS's status; a recording started or cancelled |
+| `[hotkey]` | Registered, or refused with macOS's status, for the list's hotkey and for the private copy's; a recording started or cancelled |
 | `[list]` | Opened, with the number of clips, whether its key tap runs, and the app in front; closed, with whether a key picked a row and whether a search ran; the hotkey pressed while the list is open, and whether that picked the next clip; the key tap switched off by macOS |
 | `[pick]` | The clip put on the clipboard, the change it became, and whether it went as plain text; Command+V pressed and the app in front, or not pasted for want of Accessibility; a clip whose data is gone |
-| `[clip]` | Each change, by the clipboard's counter: recorded (kind, bytes, types kept, app in front, clips pushed out), skipped (the marker; the types offered when none is kept; over 20 MB; an image that cannot be read), not read while recording is off, or found empty. The clipboard emptied (section 3.6). A look that took over 100 ms. Looks more than 2 seconds apart, noted at most once a minute, and not between going to sleep and the wake, when macOS runs the watcher only now and then. |
+| `[clip]` | Each change, by the clipboard's counter: recorded (kind, bytes, types kept, app in front, clips pushed out), skipped (the marker; the types offered when none is kept; over 20 MB; an image that cannot be read), not read while recording is off, not read as a private copy, or found empty. A private copy asked for, with whether Command+C will be pressed and the app in front, then the Command+C posted, with how long the shortcut's keys were held (section 3.7). The clipboard emptied (section 3.6). A look that took over 100 ms. Looks more than 2 seconds apart, noted at most once a minute, and not between going to sleep and the wake, when macOS runs the watcher only now and then. |
 | `[history]` | A clip deleted, the history cleared, clips pushed out by new limits |
 | `[store]` | What launch loaded, dropped and deleted; an index or a clip that could not be read or written, by error domain and code |
 | `[input]` | macOS Secure Input on, with the app holding it, or off, checked on the tick. While it is on, the list's key tap gets no keys. |
 | `[update]`, `[login]` | The latest release found, or why a check named none; a login item that could not be changed |
 
-The state on the page and in the report's `Now:` line: clipboard access, Accessibility, the hotkey (registered or not), the history (on or off, clips and megabytes against their limits), the watcher (running, or stalled when it has not looked for 3 seconds), Secure Input, and the app most recently in front other than Vassago.
+The state on the page and in the report's `Now:` line: clipboard access, Accessibility, the hotkey (registered or not), the private copy's hotkey (registered, refused, or off because the list has its shortcut), the history (on or off, clips and megabytes against their limits), the watcher (running, or stalled when it has not looked for 3 seconds), Secure Input, and the app most recently in front other than Vassago.
 
 ## 8. Permissions and failure handling
 
@@ -341,7 +379,7 @@ Vassago needs two permissions, for two different things.
 | Permission | Needed for | Without it |
 | --- | --- | --- |
 | Clipboard access: Paste from Other Apps set to Always Allow | Recording | Nothing is recorded. Clips already kept can still be pasted. |
-| Accessibility | Posting Command+V | Picking a clip only puts it on the clipboard. |
+| Accessibility | Posting Command+V, and Command+C for a private copy | Picking a clip only puts it on the clipboard. A private copy needs the user's own Command+C within its 5 seconds (section 3.7). |
 
 **Clipboard access.** From macOS 15.4, macOS asks the user before an app reads the clipboard on its own. `NSPasteboard.general.accessBehavior` gives the setting. On earlier versions there is no such setting and access counts as allowed.
 
@@ -368,6 +406,11 @@ Observed on macOS 27.2.1 (section 11): a new build that has never asked already 
 | The clipboard is cleared and left empty | Nothing is recorded. Vassago looks again on each tick until something is on it (3.1). |
 | The hotkey cannot be registered | The panel says so, and the previous hotkey stays (section 6). |
 | The front app pastes with something other than Command+V | The clip is on the clipboard, and the user pastes by hand. |
+| The front app copies with something other than Command+C | The private copy's key copies nothing. The window still opens, so the app's own copy made within 5 seconds is not recorded (3.7). |
+| A private copy lands more than 5 seconds after the press | It is recorded as an ordinary copy (3.7). |
+| An ordinary copy made within 5 seconds of Shift+Command+C | It is not recorded. The menu bar symbol shows the window (7.2). |
+| Shift+Command+C cannot be registered | There is no private copy. A `[hotkey]` line and the Diagnostics page say so (section 6). |
+| Shift+Command+C held for more than 2 seconds | Command+C is posted anyway and may copy nothing. Its `[clip]` line says the keys were still held (section 3.7). |
 
 ## 9. Code layout
 
@@ -390,13 +433,13 @@ One process, a menu bar app (`LSUIElement`), with no telemetry. Bundle id `com.q
 | --- | --- | --- |
 | `Sources/VassagoEngine/History.swift` | New | `Clip`, `History`, `title(forText:)`, `reconcile(index:files:)` (section 4), `skipMarker(among:)`, the markers of section 3.3, and `clip(after:in:)`, the next clip of section 5.1 |
 | `Sources/VassagoEngine/Expiry.swift` | New | When the macOS clipboard is emptied (section 3.6) |
-| `Sources/VassagoEngine/Hotkey.swift` | Agares, cut down | `Modifiers`, `Hotkey` with a key always present, its presets (section 6), `HotkeyRecorder`, the key labels. No matcher, no modifiers-alone shape. |
+| `Sources/VassagoEngine/Hotkey.swift` | Agares, cut down | `Modifiers`, `Hotkey` with a key always present, its presets and the private copy's shortcut (section 6), `HotkeyRecorder`, the key labels. No matcher, no modifiers-alone shape. |
 | `Sources/VassagoEngine/ListKeys.swift` | New | What a key pressed in the open list does: pick a row, with its formatting or as plain text, start a search, type into it, or stay with the menu (section 5.1) |
 | `Sources/VassagoEngine/Version.swift` | Agares, unchanged | Three-number versions and their ordering |
 | `Sources/VassagoEngine/DiagnosticLog.swift` | Agares, 500 lines for 200 | The ring, the report text, `clean`, and a stored line taken apart for the page (section 7.4) |
-| `Sources/Vassago/Clipboard.swift` | New | The 0.3-second watch, the read with its skip rules, the write-back, emptying the clipboard, Command+V |
+| `Sources/Vassago/Clipboard.swift` | New | The 0.3-second watch, the read with its skip rules, the write-back, emptying the clipboard, the private copy's window (section 3.7), Command+V and Command+C |
 | `Sources/Vassago/Store.swift` | New | The index, data and thumbnail files, and the digest |
-| `Sources/Vassago/GlobalHotkey.swift` | New | Registers the hotkey with macOS and calls back when it is pressed |
+| `Sources/Vassago/GlobalHotkey.swift` | New | Registers a hotkey with macOS under an id of its own and calls back when that one is pressed. The app has two: the list's and the private copy's. |
 | `Sources/Vassago/HistoryMenu.swift` | New | Builds the rows for the pop-up list and the menu bar item |
 | `Sources/Vassago/AppModel.swift` | Agares's shape | Settings, the permission tick, the update schedule, and the history's actions |
 | `Sources/Vassago/StatusMenu.swift` | Agares, adapted | The menu bar item, the Dock and quit rules |
@@ -419,7 +462,7 @@ Not copied: the Telex engine, `KeyTap`, `Typist`, `scripts/make-cert.sh` (the ce
 - `title(forText:)`: leading blank lines, runs of whitespace, a line of exactly 60 characters, a longer line.
 - `shortened(_:toFit:)`: a title that fits is left alone, a wider one keeps its longest beginning that fits, and when nothing fits only the … is left.
 - `reconcile(index:files:)`: a clip whose data file is missing is dropped, and files no kept clip names are listed for deletion.
-- `Hotkey` validity, keycaps and name, the recorder, and `Version`: Agares's tests, less the cases for the parts left out. Vassago's own presets have a test of their own.
+- `Hotkey` validity, keycaps and name, the recorder, and `Version`: Agares's tests, less the cases for the parts left out. Vassago's own presets have a test of their own, and so has the private copy's shortcut: Shift+Command+C, valid, and not the default hotkey.
 - `Expiry`: the clipboard is emptied once it has held the same thing long enough; a new copy starts the wait again; nothing is emptied while the setting is Never, and switching it on counts from the copy; an emptied clipboard is left alone until the next copy.
 - `DiagnosticLog`: Agares's tests. The ring keeps the newest 500 lines; the report puts the header first and the lines oldest first; `clean` drops line breaks and anything outside its set, and clips at 80; a stored line is taken apart, a line of another shape is refused, and the stamp shows the time for today and the day for an earlier date.
 - `clip(after:in:)`: the clip after a given one is the row above it; there is none after the newest, after a clip that is not in the history, and after no clip.
@@ -452,6 +495,7 @@ Not copied: the Telex engine, `KeyTap`, `Typist`, `scripts/make-cert.sh` (the ce
 | The next clip | Run on 2026-11-29 with five clips already in the list. Straight after a restart the hotkey pressed twice beeps and leaves the list open. The hotkey then 5 pastes the clip of row 5. The hotkey pressed twice, four times over, pastes the clips of rows 4 to 1 in that order, and the tick moves up a row each time. One more such press beeps and leaves the list open. A click on a row in the panel, then the hotkey pressed twice, pastes the clip above that row. During a search the second press does nothing, and neither does the hotkey held down. Not tried: a copy made in the middle of a run. |
 | Plain text | Run on 2026-11-29. Bold text copied from a rich text document in TextEdit. The hotkey then a digit pastes it bold. The hotkey then Option with the same digit pastes it plain, and so do Option+Return on the highlighted row, Option held at a click in the list and in the menu bar item's list, and Option+Command with a digit during a search. A pick without Option afterwards is bold again. A screenshot picked with Option pastes as an image. With Agares on, Option with a digit still picks. |
 | The focus at opening | Run on 2026-11-29 with keyboard navigation on. The panel opens with no focus ring. Tab goes to Diagnostics, then to Keep clipboard history. Closed with that checkbox focused and opened again, it has no ring again. With the icon that replaced the link the panel still opens with no ring, and Tab was not pressed again. Not tried: keyboard navigation off, where the search field used to take the focus. |
+| A private copy | Run on 2026-12-01 by a script that posted the keys, not by hand. A word selected in TextEdit, then Shift+Command+C with Shift, Command and C held down for 0.8 seconds: the word is on the clipboard, the history has the same 100 clips as before, and the log has a `[clip]` line for the press, one for the Command+C posted 826 ms later, and one for the change not read. Before the wait of section 3.7 was built, the same run copied nothing. A write to the clipboard two seconds after the press is not read either. The list's hotkey opens the list as before, and each hotkey's press leaves only its own lines. Not tried, and all of it needs real keys or eyes: the shortcut held down by hand, in a browser, Terminal and VS Code; the `eye.slash` symbol for 5 seconds; a Command+C made after the symbol has gone, which must be recorded; Accessibility withdrawn; Shift+Command+C pressed while the list is open; Shift+Command+C recorded as the list's hotkey; Agares on. |
 
 ## 11. To settle before building
 
@@ -484,6 +528,8 @@ The SDK header says the default is to ask. Why this build is allowed without ask
 - Searching a clip's text beyond its title, and a search in the menu bar item's list
 - A hotkey of its own for the next clip, the next clip as plain text, going back a clip, and remembering the place across a restart
 - A setting that pastes every pick as plain text, plain text from a click in the panel, and a hint in the list that Option does this
+- A shortcut of the user's choosing for the private copy, a switch that turns it off, and a row for it in the panel or the menu bar item's menu
+- Hiding a private copy from Spotlight's clipboard history, Universal Clipboard and other clipboard managers, and emptying the clipboard sooner after one
 - Pinned or favourite clips, and editing a clip
 - Sync between Macs
 - Encrypting the stored clips
@@ -496,7 +542,7 @@ The SDK header says the default is to ask. Why this build is allowed without ask
 ## 13. Risks
 
 1. **Three of the four clipboard access settings have never run.** macOS 27.2.1 gives a new build Always Allow from the start (section 11), so the code for Default, Ask and Always Deny follows the SDK header and is untried. If a later macOS starts asking, that code is what keeps a prompt from appearing on every copy.
-2. **Stored clips are not encrypted.** A password copied from an app that does not mark it as concealed is saved to disk as it is, until it is deleted, cleared, or pushed out by newer clips. Anything running under the user's account can read the directory, as it can read the clipboard itself.
+2. **Stored clips are not encrypted.** A password copied from an app that does not mark it as concealed is saved to disk as it is, until it is deleted, cleared, or pushed out by newer clips, unless it is copied with Shift+Command+C (section 3.7). Anything running under the user's account can read the directory, as it can read the clipboard itself.
 3. **A copy can be missed** when another follows within 0.3 seconds, or when the copying app's data comes to more than 20 MB.
 4. **Files are references.** A files clip pastes nothing useful once its files have moved.
 5. **Reading can be slow.** An app that prepares its data only when asked does that work when Vassago reads it. This happens on the background queue, so only recording waits.
@@ -507,3 +553,8 @@ The SDK header says the default is to ask. Why this build is allowed without ask
 10. **The two searches have not been tried in the running app.** The panel's field and the list's search (both added 2026-11-27) were built, and the key rules and the comparison are tested, but nobody has yet watched them work. Open for the list: that rows hide and renumber while the menu is open, that the typed text in the first row is not dimmed, and what reaches the search when Agares is converting.
 11. **The clear setting, Reset to Defaults and the panel's new rows have not been tried in the running app** (all added 2026-11-27). The rule for when the clipboard is emptied is unit-tested, and copies of the two new rows were rendered and measured. Nobody has yet watched the clipboard being emptied, pressed Reset, or seen the whole panel at its new height. Untried too: emptying under a clipboard access setting other than Always Allow.
 12. **The diagnostics name apps and sizes.** Each copy leaves a line with its size, its clipboard types and the app in front, in memory and in the macOS unified log, which macOS keeps on disk for some days. Nothing that was copied is in it, and the README says what the report holds.
+13. **The private copy has run only under a script** (added 2026-12-01; sections 3.7, 6 and 7.2). The scripted check of section 10 passed against the installed app, and with it the two hotkey handlers side by side. Still untried:
+    - The shortcut held down by real fingers. The script held Shift, Command and C through posted key events, and the wait of section 3.7 was built against that. Real keys are expected to behave the same, and nobody has watched them.
+    - Which other apps lose a command to Shift+Command+C. Browsers, Finder and VS Code are known to (section 6), and no survey was made.
+    - That `eye.slash` reads at the small symbol scale. Also the rest of what the row "A private copy" of section 10 lists as not tried.
+14. **A private copy is kept out of Vassago's history and nowhere else** (added 2026-12-01). Spotlight's clipboard history (risk 7) records it with every other copy, and Universal Clipboard offers it to the user's other devices. It stays on the clipboard until something replaces it or section 3.6 empties it. A copy that takes more than 5 seconds to land is recorded like any other, and an ordinary copy made within 5 seconds of the shortcut is lost to the history (section 8).

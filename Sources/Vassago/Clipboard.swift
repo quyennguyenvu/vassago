@@ -45,6 +45,10 @@ final class Clipboard {
     private var expiry = Expiry()
     /// Seconds the clipboard may hold the same thing before it is emptied. Nil never empties it.
     private var clearAfter: Double?
+    /// Seconds from the private copy's shortcut in which no clipboard change is read.
+    static let privateWindow = 5.0
+    /// Until then no change is read: a private copy is landing.
+    private var privateUntil = Date.distantPast
 
     /// Loads the saved clips and starts watching. The limits take effect with the next clip recorded.
     func start(maxCount: Int, maxBytes: Int) {
@@ -123,6 +127,29 @@ final class Clipboard {
         }
     }
 
+    /// Opens the window in which no change is read, then has the app in front copy. Without `press` the
+    /// user presses Command+C: there is no Accessibility to do it with.
+    func copyPrivately(press: Bool) {
+        queue.async { [self] in
+            // The window first, and on this queue, so no look falls between it and the copy.
+            privateUntil = Date().addingTimeInterval(Self.privateWindow)
+            guard press else { return }
+            // A Command+C posted while the shortcut is still held copies nothing: wait for its keys, 2 seconds at most.
+            let asked = Date()
+            while Self.shortcutHeld, Date().timeIntervalSince(asked) < 2 { usleep(10_000) }
+            // Read before the press: the C it posts counts as held too.
+            let held = Self.shortcutHeld
+            Self.press(8)
+            Diagnostics.note("[clip] Command+C posted \(Int(Date().timeIntervalSince(asked) * 1000)) ms after the shortcut\(held ? ", still held" : "")")
+        }
+    }
+
+    /// C is down, or a modifier other than Command.
+    private static var shortcutHeld: Bool {
+        CGEventSource.keyState(.combinedSessionState, key: 8)
+            || !CGEventSource.flagsState(.combinedSessionState).isDisjoint(with: [.maskShift, .maskControl, .maskAlternate])
+    }
+
     func delete(_ clip: Clip) {
         queue.async { [self] in
             let gone = history.remove(id: clip.id).map { [$0] } ?? []
@@ -148,12 +175,12 @@ final class Clipboard {
         }
     }
 
-    /// Presses Command+V in the app in front. macOS ignores it unless Accessibility is granted.
-    static func pressPaste() {
+    /// Presses Command with V (key 9) or C (key 8) in the app in front. macOS ignores it unless Accessibility is granted.
+    static func press(_ key: CGKeyCode) {
         let source = CGEventSource(stateID: .combinedSessionState)
         for keyDown in [true, false] {
-            guard let event = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: keyDown) else {
-                Diagnostics.note("[pick] macOS made no key event for Command+V")
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: keyDown) else {
+                Diagnostics.note(key == 9 ? "[pick] macOS made no key event for Command+V" : "[clip] macOS made no key event for Command+C")
                 return
             }
             event.flags = .maskCommand
@@ -187,6 +214,12 @@ final class Clipboard {
             return
         }
         guard count != seen else { return }
+        // A private copy: taken as seen with nothing of it read, not even its types.
+        guard Date() >= privateUntil else {
+            Diagnostics.note("[clip] change \(count) not read: private copy")
+            seen = count
+            return
+        }
         guard recording else {
             Diagnostics.note("[clip] change \(count) not read: recording is off")
             seen = count

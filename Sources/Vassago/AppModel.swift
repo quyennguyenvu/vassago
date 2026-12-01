@@ -58,6 +58,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var recording = false
     /// macOS would not register the shortcut just recorded.
     @Published private(set) var hotkeyRefused = false
+    /// True for the seconds of a private copy, in which no copy is recorded.
+    @Published private(set) var copyingPrivately = false {
+        didSet { stateChanged() }
+    }
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
     /// A release newer than the running app, once a check has found one.
     @Published private(set) var availableVersion: Version? {
@@ -86,7 +90,10 @@ final class AppModel: ObservableObject {
 
     private let defaults = UserDefaults.standard
     private let clipboard = Clipboard()
-    private let globalHotkey = GlobalHotkey()
+    private let globalHotkey = GlobalHotkey(id: 1)
+    private let privateHotkey = GlobalHotkey(id: 2)
+    /// Counts the private copy's presses, so that only the last one's timer puts the menu bar symbol back.
+    private var privatePresses = 0
     /// True while the list the hotkey opened is showing. The hotkey is unregistered for that long.
     private var listOpen = false
     private var recorder: Any?
@@ -125,12 +132,17 @@ final class AppModel: ObservableObject {
             // where it opened the list again. Unregistered for that long, the hotkey is an ordinary key.
             // shortcut: a press made while another menu is open still waits and opens the list after it, drop it by its event time if that bites.
             globalHotkey.unregister()
+            // Held back by the open menu, its press would copy once the list had closed.
+            privateHotkey.unregister()
             listOpen = true
             onHotkey()
             listOpen = false
             if !globalHotkey.register(hotkey, noted: false) { hotkeyRefused = true }
+            registerPrivateCopy(noted: false)
         }
         hotkeyRefused = !globalHotkey.register(hotkey)
+        privateHotkey.onPress = { [weak self] in self?.copyPrivately() }
+        registerPrivateCopy()
         requestAccessibility()
         if keepsHistory, access == .neverAsked { clipboard.ask() }
         refreshRecording()
@@ -193,12 +205,17 @@ final class AppModel: ObservableObject {
     private var facts: [Diagnostics.Fact] {
         let megabytes = String(format: "%.1f", Double(clips.reduce(0) { $0 + $1.bytes }) / 1_000_000)
         let registered = globalHotkey.isRegistered || listOpen
+        let privateOn = hotkey == .privateCopy || recording || privateHotkey.isRegistered || listOpen
+        let privateCopy = hotkey == .privateCopy ? "off, the list has its shortcut"
+            : recording ? "off while a hotkey is recorded"
+            : privateOn ? Hotkey.privateCopy.name : "\(Hotkey.privateCopy.name) NOT REGISTERED"
         return [
             Diagnostics.Fact(name: "Clipboard access", value: access.rawValue, fine: access == .allowed),
             Diagnostics.Fact(name: "Accessibility", value: trusted ? "granted" : "MISSING", fine: trusted),
             Diagnostics.Fact(
                 name: "Hotkey", value: recording ? "being recorded" : registered ? hotkey.name : "\(hotkey.name) NOT REGISTERED",
                 fine: recording || registered),
+            Diagnostics.Fact(name: "Private copy", value: privateCopy, fine: privateOn),
             Diagnostics.Fact(
                 name: "History", value: "\(keepsHistory ? "on" : "OFF"), \(clips.count) of \(maxClips) clips, \(megabytes) of \(maxMegabytes) MB",
                 fine: keepsHistory),
@@ -225,7 +242,7 @@ final class AppModel: ObservableObject {
             }
             if paste {
                 let trusted = AXIsProcessTrusted()
-                if trusted { Clipboard.pressPaste() }
+                if trusted { Clipboard.press(9) }
                 Diagnostics.note("[pick] \(trusted ? "pressed Command+V" : "not pasted, no Accessibility") · in front \(Diagnostics.front)")
             } else {
                 self?.flash(clip.id)
@@ -329,6 +346,8 @@ final class AppModel: ObservableObject {
         Diagnostics.note("[hotkey] recording a new shortcut, \(hotkey.name) unregistered meanwhile")
         // Unregistered meanwhile, so that pressing the current shortcut can be captured too.
         globalHotkey.unregister()
+        // The private copy's too, so that its shortcut can be recorded for the list.
+        privateHotkey.unregister()
         recorder = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             switch HotkeyRecorder.keyPressed(event.keyCode, held: Self.modifiers(event.modifierFlags)) {
@@ -362,6 +381,30 @@ final class AppModel: ObservableObject {
             // Cancelled, or refused by macOS: the previous shortcut stays.
             hotkeyRefused = captured != nil
             _ = globalHotkey.register(hotkey)
+        }
+        registerPrivateCopy()
+    }
+
+    /// Registers the private copy's shortcut, unless the list has that shortcut.
+    private func registerPrivateCopy(noted: Bool = true) {
+        guard hotkey != .privateCopy else {
+            privateHotkey.unregister()
+            if noted { Diagnostics.note("[hotkey] no private copy: the list has \(hotkey.name)") }
+            return
+        }
+        _ = privateHotkey.register(.privateCopy, noted: noted)
+    }
+
+    /// The private copy's shortcut was pressed: no change is read for the window, and the app in front is asked to copy.
+    private func copyPrivately() {
+        let trusted = AXIsProcessTrusted()
+        clipboard.copyPrivately(press: trusted)
+        Diagnostics.note("[clip] private copy asked · \(trusted ? "Command+C to be pressed" : "Command+C not pressed, no Accessibility") · in front \(Diagnostics.front)")
+        copyingPrivately = true
+        privatePresses += 1
+        let press = privatePresses
+        DispatchQueue.main.asyncAfter(deadline: .now() + Clipboard.privateWindow) { [weak self] in
+            if self?.privatePresses == press { self?.copyingPrivately = false }
         }
     }
 

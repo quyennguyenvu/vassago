@@ -21,6 +21,7 @@ final class StatusMenu: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var historyMenu = HistoryMenu(model: model)
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var quitFromMenu = false
+    private var shownSymbol = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
@@ -39,8 +40,15 @@ final class StatusMenu: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func refreshTitle() {
-        if statusItem.button?.image == nil {
-            statusItem.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Vassago")
+        // For the seconds of a private copy the symbol says that nothing is being recorded.
+        let symbol = model.copyingPrivately ? "eye.slash" : "doc.on.clipboard"
+        if shownSymbol != symbol {
+            shownSymbol = symbol
+            let image = NSImage(systemSymbolName: symbol, accessibilityDescription: model.copyingPrivately ? "Vassago, private copy" : "Vassago")
+            // No scale of the eye is exactly as wide as the clipboard, and the items beside this one would move. So while
+            // the eye shows, the length is pinned to what the clipboard takes; the small eye fits inside it.
+            statusItem.length = model.copyingPrivately ? statusItem.button?.fittingSize.width ?? NSStatusItem.variableLength : NSStatusItem.variableLength
+            statusItem.button?.image = model.copyingPrivately ? image?.withSymbolConfiguration(NSImage.SymbolConfiguration(scale: .small)) : image
         }
         // The dot says a newer release is waiting.
         let title = model.availableVersion == nil ? "" : " •"
