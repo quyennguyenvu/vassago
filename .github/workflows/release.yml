@@ -56,7 +56,7 @@ jobs:
           SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
         run: |
           if [ -z "$SIGNING_P12_BASE64" ]; then
-            echo "::error::secret SIGNING_P12_BASE64 is not set; see README, Releasing"
+            echo "::error::secret SIGNING_P12_BASE64 is not set; see docs/DEVELOPING.md, Releasing"
             exit 1
           fi
           keychain="$RUNNER_TEMP/signing.keychain-db"

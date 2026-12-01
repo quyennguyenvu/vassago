@@ -17,11 +17,19 @@ A clipboard history for macOS. Copy several things in one place, then paste each
 
 **The list never takes your cursor.** It is an ordinary macOS menu, so the app you are pasting into keeps the keyboard focus and the paste lands where you were typing.
 
-**Text, images and files.** Text keeps its formatting, or pastes without it when you hold Option. Screenshots show a thumbnail, and copied files paste as files. The history survives a restart.
+**Text, images and files.** Text keeps its formatting, or pastes without it when you hold Option. Screenshots show a thumbnail, copied files show their Finder icon and paste as files. The history survives a restart.
+
+**Find an old clip in a few keys.** Press `/` in the open list and type: the list narrows as you go, ignoring case and accents, so `don hang` finds `Đơn hàng`.
 
 **It skips secrets.** Anything a password manager marks as concealed, as KeePassXC and 1Password do, is never recorded. For a secret from anywhere else, ⇧⌘C (Shift + Command + C) copies it without recording it.
 
-**Small and local.** About 2,200 lines of Swift with no third-party code. The only network request Vassago ever makes asks GitHub for the latest release number, at most once a day and when you choose Check for Updates. Nothing you copy leaves your Mac.
+**The clipboard does not have to hold it forever.** Vassago can empty the macOS clipboard once it has held the same thing for a few minutes, while the clip stays in your list.
+
+**It tells you when it cannot work, and why.** A small yellow sign on the menu bar item means a permission is missing, and the list and the panel say which one and take you to it.
+
+**A problem report you can read before you send it.** One page shows what Vassago did and what is true right now, and copies as plain text. It never holds anything you copied.
+
+**Small and local.** About 2,500 lines of Swift with no third-party code. The only network request Vassago ever makes asks GitHub for the latest release number, at most once a day and when you choose Check for Updates. Nothing you copy leaves your Mac.
 
 In the Ars Goetia, Vassago is the prince "of the same nature as Agares" whose office is "to declare things past and to come, and to discover all things hid or lost".
 
@@ -77,8 +85,9 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 ## Using it
 
 - **Open the list** with ⌃⌘V. Digits 1 to 9 paste the nine newest clips; the arrow keys and Enter, or a click, reach the rest. Esc closes it.
-- **The menu bar item** shows the nine newest clips too, for the mouse.
-- **Open the panel** from the menu bar item, or by opening Vassago again from Launchpad or Spotlight. It holds the on/off switch, the limits, the hotkey, the whole history, Launch at login, Reset to Defaults and Check for Updates. A click on a row copies it back; the × deletes it.
+- **The menu bar item** shows the nine newest clips too, for the mouse, with **Clear History…**, **Check for Updates…** and **Diagnostics…** below them.
+- **A missing permission shows at the top of the list** as a row that takes you to it: **Clipboard access is off…** or **Grant Accessibility to paste directly…**.
+- **Open the panel** from the menu bar item, or by opening Vassago again from Launchpad or Spotlight. It holds the on/off switch for the history, the limits, the clipboard clearing, the hotkey, the whole history with a search, Launch at login, Reset to Defaults, the state of both permissions and Check for Updates. A click on a row copies it back; the × deletes it.
 - **Find an older clip** in the open list by pressing `/` and typing. The list narrows to the rows that contain the text, and digits are typed like any other character. Return pastes the top match, ⌘1 to ⌘9 paste the first nine, and Delete takes back a character. Until you press `/`, the digits pick as before. This needs the Accessibility permission. The panel has a **Search** field that narrows its history in the same way.
 - **A search ignores case and accents:** `don hang` finds `Đơn hàng`. Only the line a row shows is searched, not the rest of the clip.
 - **Paste without the formatting** by holding Option (⌥) as you pick: ⌥ with the digit, with Return, or with the click. During a search it is ⌥⌘ with the digit. The text arrives with no font, colour or link, and the clip keeps its formatting in the list for next time. Images and files paste as they always do. The keys need the Accessibility permission.
@@ -101,6 +110,7 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 - **Files are remembered by location.** If a file has moved or been deleted, its clip pastes nothing.
 - **Images are kept as PNG.**
 - **What you copy on your iPhone** and paste on the Mac through Universal Clipboard is not recorded.
+- **What is on the clipboard when Vassago starts** is not recorded, and neither is a copy of nothing but spaces or blank lines.
 - **Two copies within a third of a second** record only the second.
 
 ### If something looks off
@@ -113,7 +123,7 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 
 ### Reporting a problem
 
-Click the menu bar item and choose **Diagnostics…**. The panel shows what Vassago did, what it noticed going wrong, and what is true right now. To send it to someone, press **Copy** and paste the text into an [issue](https://github.com/quyennguyenvu/vassago/issues). It holds three things:
+Click the menu bar item and choose **Diagnostics…**, or press the small pulse button in the panel's top corner. The panel shows what Vassago did, what it noticed going wrong, and what is true right now. To send it to someone, press **Copy** and paste the text into an [issue](https://github.com/quyennguyenvu/vassago/issues). It holds three things:
 
 - **What happened since Vassago started:** each copy it recorded or skipped and why, each pick, each opening of the list, a permission or a setting that changed, a file it could not write, an update check that failed.
 - **Your settings:** the hotkey, the limits and the switches.
@@ -123,40 +133,4 @@ It never holds anything you copied: no text, no title, no file name, and nothing
 
 ## Developing
 
-You need macOS 13 or newer, a Swift 6 toolchain (the Command Line Tools are enough, no Xcode), `librsvg` for the icon, and `create-dmg` for the disk image (`brew install librsvg create-dmg`).
-
-```sh
-bash scripts/test.sh             # run the tests
-bash scripts/bundle.sh install   # build, sign, copy to /Applications and launch
-```
-
-Every diagnostics line also goes to the macOS unified log, so the history outlives a crash or a restart of the app:
-
-```sh
-/usr/bin/log show --predicate 'subsystem == "com.quyennguyenvu.vassago"' --last 1d --style compact
-```
-
-Builds are signed with the self-signed "Agares Dev" certificate, the one [Agares](https://github.com/quyennguyenvu/agares) uses, so the Accessibility permission survives every rebuild. Create it once with `scripts/make-cert.sh` from the Agares repository. Releases use that same certificate; a certificate you create yourself is a different signer, so your builds and the released ones do not share a permission.
-
-### Releasing
-
-```sh
-scripts/release.sh 0.2.0            # test, bump Resources/Info.plist, commit, tag, push
-scripts/release.sh 0.2.0 --dry-run  # show what it would do
-```
-
-Pushing the `v0.2.0` tag starts `.github/workflows/release.yml`, which re-runs the tests, builds a universal app, signs it with the "Agares Dev" certificate, packages `Vassago-0.2.0.dmg`, attaches a provenance attestation and `SHA256SUMS.txt`, and publishes the GitHub release with `.github/release-body.md` on top of the generated notes. Tags are always `v` plus three numbers; the in-app update check ignores anything else.
-
-The workflow reads the certificate from two repository secrets, `SIGNING_P12_BASE64` and `SIGNING_P12_PASSWORD`, set once under **Settings → Secrets and variables → Actions**. They hold the same values as in the Agares repository, whose README shows how to export them. The workflow refuses to publish a build whose signer is not that exact certificate.
-
-### Layout
-
-| Path | What lives there |
-| --- | --- |
-| `Sources/VassagoEngine` | Pure logic with no imports: the history and its limits, when the clipboard is emptied, the keys of the open list, the hotkey rules, version comparison, the diagnostics log |
-| `Sources/Vassago` | The app: clipboard watcher, files on disk, hotkey, the list, menu bar item, panel, update check, diagnostics |
-| `Tests/VassagoEngineTests` | Unit tests for everything in the engine |
-| `scripts` | Test, bundle and release scripts |
-| `docs/superpowers` | Design spec |
-
-If `swift build` fails with `Invalid manifest` and `Undefined symbols … swiftLanguageVersions`, the Command Line Tools contain leftover files from an older Swift. Remove them with `sudo find /Library/Developer/CommandLineTools/usr/lib/swift/pm -name '*.private.swiftinterface' -delete`.
+Building from source, signing, releases and how Vassago works inside: [docs/DEVELOPING.md](docs/DEVELOPING.md). Every feature, where it lives in the code and how it is checked: [docs/FEATURES.md](docs/FEATURES.md).
