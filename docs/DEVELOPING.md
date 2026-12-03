@@ -71,6 +71,7 @@ They hold the same values as in the Agares repository, whose `docs/DEVELOPING.md
 | `Tests/VassagoEngineTests` | Unit tests for everything in the engine |
 | `Resources` | `Info.plist`, the icon and the disk image background, both as SVG |
 | `scripts` | Test, bundle and release scripts |
+| `docs/media` | The README's screenshots |
 | `docs/superpowers` | Design spec |
 
 | File | Role |

@@ -11,15 +11,24 @@
 
 A clipboard history for macOS. Copy several things in one place, then paste each of them somewhere else without going back for the next one. A hotkey opens the history at the mouse pointer, and one more key pastes the item you pick. The idea comes from Ditto on Windows. Swift, no dependencies, local only: no account, no telemetry.
 
+<p align="center">
+  <img src="docs/media/list.png" alt="The Vassago list open at the pointer: numbered text clips, an image with its thumbnail and a file with its icon" width="360">
+  <img src="docs/media/panel.png" alt="The Vassago panel with the history switch, limits, hotkey and history" width="320">
+</p>
+
 ## Why Vassago
 
-**Copy many, then paste many.** A page lists five order codes and each needs its own browser tab. Copy all five, then paste the first with ⌃⌘V (Control + Command + V) and its digit, and each of the rest by pressing ⌃⌘V twice. No switching back for the next code.
+**Copy many, then paste many.** Copy several things in a row, then paste the first with ⌃⌘V (Control + Command + V) and its digit, and each of the rest by pressing ⌃⌘V twice. No switching back for the next one.
 
 **The list never takes your cursor.** It is an ordinary macOS menu, so the app you are pasting into keeps the keyboard focus and the paste lands where you were typing.
 
 **Text, images and files.** Text keeps its formatting, or pastes without it when you hold Option. Screenshots show a thumbnail, copied files show their Finder icon and paste as files. The history survives a restart.
 
 **Find an old clip in a few keys.** Press `/` in the open list and type: the list narrows as you go, ignoring case and accents, so `don hang` finds `Đơn hàng`.
+
+<p align="center">
+  <img src="docs/media/list-search.png" alt="The list after typing / don hang, narrowed to the one clip that starts with Đơn hàng" width="400">
+</p>
 
 **It skips secrets.** Anything a password manager marks as concealed, as KeePassXC and 1Password do, is never recorded. For a secret from anywhere else, ⇧⌘C (Shift + Command + C) copies it without recording it.
 
