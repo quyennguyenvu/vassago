@@ -4,7 +4,7 @@ A complete inventory of what Vassago does, where each feature lives, and how it 
 
 ## Verification at a glance
 
-- `bash scripts/test.sh` runs the Swift Testing suite in `Tests/VassagoEngineTests`, which covers everything in `Sources/VassagoEngine`: the history and its limits, titles, skip markers, plain text, the next clip, clipboard emptying, the list's keys, the hotkey rules, version comparison and the diagnostics log.
+- `bash scripts/test.sh` runs the Swift Testing suite in `Tests/VassagoEngineTests`, which covers everything in `Sources/VassagoEngine`: the history and its limits, titles, skip markers, plain text, the next clip, clipboard emptying, the list's keys, the hotkey rules, version comparison, the diagnostics log and what tells a sealed file from a plain one.
 - `Sources/Vassago` (the watcher, the store, the list, pasting, hotkeys, menu bar item, panel, update check) has no automated tests. It needs the permissions and real apps, so it is checked by hand.
 - `scripts/release.sh` runs the tests before tagging, and the release workflow re-runs them and checks the signer before publishing.
 
@@ -27,6 +27,9 @@ A complete inventory of what Vassago does, where each feature lives, and how it 
 - **100 clips or 200 MB** by default, whichever comes first; the oldest leave, and the newest stays even when it alone is over the size. Impl: `History.trim`. Verified: `HistoryTests` (`theOldestClipLeavesWhenTheCountIsPassed`, `theOldestClipsLeaveUntilTheSizeFits`, `theClipJustAddedStaysEvenWhenItAloneIsOverTheSize`).
 - **Changing the limits**: 25, 50, 100, 200 or 500 clips and 50 MB to 1 GB. Lowering one asks before deleting the clips it pushes out. A stored limit the panel does not offer falls back to the default. Impl: `AppModel.setLimits`, `clipsOver`, `History.limit`. Verified: `HistoryTests` (`aLowerCountReturnsTheOldestClipsOverIt`, `aLowerSizeReturnsTheOldestClipsUntilTheRestFits`, `higherLimitsDropNothingAndHoldForTheNextClips`, `theNewestClipStaysWhateverTheNewLimits`); the alert is Manual.
 - **Saved to disk** under `~/Library/Application Support/Vassago`: `index.json` and one `<id>.plist` (with an optional `<id>.png`) per clip, the folder `0700`. Data is written before the index. Impl: `Store.swift`. Verified: Manual.
+- **Encrypted on disk**: the index, each clip's data and each thumbnail are sealed with AES-256-GCM, and a sealed file begins with the mark `VSG1`. The key is never on disk: it is agreed with a private key that stays in the Mac's Secure Enclave, and the file `key` beside the index holds what it is rebuilt from, so the folder opens on no other Mac. A Mac without a Secure Enclave stores the files plain, and the diagnostics say so. Impl: `Store.key`, `Store.sealed`, `Store.contents`, `marked`, `unsealed`. Verified: `SealTests` (`aSealedFileOpensToWhatWasSealed`, `aSealedFileIsNotReadWithoutAKey`, `aSealedFileTheKeyDoesNotOpenIsNotRead`, `theCipherIsHandedTheFileWithoutItsMark`); the key and the cipher are Manual.
+- **A history from before encryption** is sealed at the first launch, file by file. A file without the mark is read as it is. Impl: `Store.sealPlain`, `isSealed`. Verified: `SealTests` (`aFileFromBeforeSealingIsReadAsItIs`); the launch is Manual.
+- **A key that will not open**, as after the folder is moved to another Mac, is replaced by a new one, and the history starts empty. Impl: `Store.key`, `Store.load`. Verified: Manual.
 - **Launch clean-up**: a clip whose data is gone is dropped and files no clip owns are deleted; a folder that cannot be listed is left alone. Impl: `reconcile`, `Store.load`. Verified: `HistoryTests` (`atLaunchClipsWithoutDataAreDroppedAndStrayFilesAreListed`, `anIndexSavedByAnEarlierVersionStillLoads`).
 - **Delete one clip, or Clear All** (asks first). Impl: `AppModel.delete`, `clearHistory`, `History.remove`, `removeAll`. Verified: `HistoryTests` (`removingAClipReturnsItForDeletion`, `clearingReturnsEveryClip`); the alert is Manual.
 
@@ -121,7 +124,7 @@ A complete inventory of what Vassago does, where each feature lives, and how it 
 ## Not included, and known limits
 
 - **The search looks at titles only**, not the text past a clip's first line, and the menu bar item's list has no search.
-- **Stored clips are not encrypted.**
+- **The encryption stops a copy of the folder, not a program on this Mac.** Anything running under the user's account can have the key rebuilt, as it can read the clipboard itself. The history cannot be carried to another Mac, and a Mac without a Secure Enclave stores it unencrypted.
 - **No pinned clips, no editing, no sync between Macs, no per-app exclusions.**
 - **Files are references**: a moved or deleted file pastes nothing.
 - **Two copies within 0.3 seconds** record only the second.
@@ -133,11 +136,12 @@ A complete inventory of what Vassago does, where each feature lives, and how it 
 
 ## Manual checks (no automated coverage)
 
-Run these by hand after touching the watcher, the list, pasting, the hotkeys, the menu bar item or the panel. Save and restore the clipboard around them.
+Run these by hand after touching the watcher, the store, the list, pasting, the hotkeys, the menu bar item or the panel. Save and restore the clipboard around them.
 
 | Where | Check |
 | --- | --- |
 | Recording | Text, formatted text, a screenshot and two Finder files are each recorded with the right title and thumbnail; a KeePassXC password is not; the same text twice gives one row |
+| The store | After a quit and a reopen the history is still there, thumbnails included, and a pick pastes. `index.json` and every file in `clips` begin with `VSG1`. With one byte of `key` changed, the next launch starts empty and the diagnostics say why |
 | The list | ⌃⌘V opens at the pointer; a digit pastes into a browser address bar, VS Code and Terminal; Esc leaves the cursor where it was |
 | Search | `/`, typing and Delete narrow and renumber the rows; ⌘1 and Return pick; `don hang` finds `Đơn hàng` |
 | Plain text | ⌥ with a digit, Return or a click pastes bold text unformatted |

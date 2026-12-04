@@ -108,7 +108,9 @@ gh attestation verify Vassago-<version>.dmg --repo quyennguyenvu/vassago
 
 ### Good to know
 
-- **The history is kept on your disk, not encrypted,** under `~/Library/Application Support/Vassago`, readable only by your account. A password copied with ⌘C from an app that does not mark it as concealed is saved like any other text, so copy it with ⇧⌘C instead. To remove one already saved, use the × in the panel, or clear everything with **Clear All**.
+- **The history is kept on your disk, encrypted,** under `~/Library/Application Support/Vassago`. The key is held by your Mac's Secure Enclave, so a copy of that folder, in a backup or on another disk, cannot be read on any other Mac. For the same reason the history does not move to a new Mac: it starts empty there. A program running under your account on this Mac can still read it, as it can read the clipboard itself. An Intel Mac without a T2 chip has no Secure Enclave, and there the history is stored unencrypted.
+- **A history saved by an earlier version is encrypted the first time this one starts.** Backups made before then still hold it unencrypted.
+- **A password copied with ⌘C is saved like any other text** when the app it comes from does not mark it as concealed, so copy it with ⇧⌘C instead. To remove one already saved, use the × in the panel, or clear everything with **Clear All**.
 - **⇧⌘C hides a copy from Vassago only.** macOS's own clipboard history in Spotlight, if you have it switched on, still records it, and Universal Clipboard still offers it to your other devices. It also stays on the clipboard until you copy something else, or until **Clear the macOS clipboard** empties it.
 - **100 clips or 200 MB**, whichever comes first. The oldest clips make room for new ones. A single copy over 20 MB is not kept.
 - **Change either limit** with the two pop-ups beside **Keep clipboard history** in the panel: 25 to 500 clips, and 50 MB to 1 GB. Lowering a limit deletes the oldest clips that no longer fit, after asking you first.

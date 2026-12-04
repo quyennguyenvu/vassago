@@ -22,6 +22,7 @@ Vassago is a separate app from Agares and changes nothing in it. It copies Agare
 | Paste flow | **Pick from a list**, as in Ditto: hotkey, then a digit, or arrows and Enter. | A second hotkey that pastes the copied items one after another in the order copied: fastest for the order-code case, but a second feature with its own state. |
 | What is kept | **Text with its formatting, images, and files.** | Plain text only: smallest, but no screenshots and no copied files. |
 | Persistence | **Saved to disk**, so the history survives a quit or a restart. | Memory only: nothing copied ever reaches the disk, but the history is gone after a restart. |
+| At rest | **Sealed with a key from the Secure Enclave** (added 2026-12-04, section 4.1). A copy of the folder opens on no other Mac, and nothing ever prompts. | The login keychain, where Goetia keeps the key of its pins: a second build signed with "Agares Dev" was refused the first build's item, so macOS would ask for the login password after every update. A key made from a passcode: one more thing to type, and a forgotten one loses the history. Left plain, as it was up to 0.5.0. |
 | Finding an older item | **Scroll, or press `/` and type** (the search was added on 2026-11-27). Digits pick the nine newest until `/` starts a search. From then on they are typed like any other character, and Command with a digit picks. | Type to filter from the first key, as in Ditto: digits would then belong to the search, and hotkey-then-digit would be gone. A bare digit that always picks, with Option held to type one: one rule, but a chord for every digit of an order code. A text field in the list: it would take the keyboard focus from the app in front. |
 | The pop-up list | **A native macOS menu** opened at the mouse pointer. macOS supplies the arrow keys, Enter, Esc, scrolling, screen edges, full-screen apps and several displays, and a menu does not take focus from the app in front. | A floating window in the panel's style, driven by a key hook: full control of the look, but all of the above written by hand. A window that takes focus, as Spotlight does: some apps lose their cursor or close a pop-over when focus leaves, so the paste can land in the wrong place. |
 | Hotkey mechanism | **The system hotkey API** (`RegisterEventHotKey`). It needs no permission and no key hook. | An event tap, as Agares uses: needs Accessibility just to see the hotkey, and puts Vassago in the path of every keystroke. |
@@ -141,11 +142,12 @@ The window is one stored time and one comparison in the watcher. It has no type 
 
 ## 4. Storage
 
-Everything is under `~/Library/Application Support/Vassago/`, a directory only the user's account can read (mode 0700). Nothing is encrypted.
+Everything is under `~/Library/Application Support/Vassago/`, a directory only the user's account can read (mode 0700). The index, the data and the thumbnails are sealed (changed 2026-12-04, section 4.1).
 
 ```text
 Vassago/
   index.json          the clips, newest first: id, kind, title, bytes, digest
+  key                 what the key of the files is rebuilt from (section 4.1)
   clips/<id>.plist    one clip's data: for each clipboard item, a dictionary of type to data
   clips/<id>.png      the thumbnail, for image and files clips
 ```
@@ -183,6 +185,27 @@ public func reconcile(index: [Clip], files: Set<String>) -> (clips: [Clip], stra
 ```
 
 Whatever `add`, `limit`, `remove` and `removeAll` return is what the store deletes from disk. `reconcile` is pure so that the rule that deletes files at launch has a unit test.
+
+### 4.1 Sealing (added 2026-12-04)
+
+Up to 0.5.0 the files were plain, and a copy of the folder gave away everything copied, the titles included: a Time Machine backup, a cloned disk, the disk read from another account. The files are now sealed, as Goetia seals its pins (Goetia's spec of 2026-09-23), with one difference: where the key lives.
+
+- **What is sealed:** `index.json`, every `<id>.plist` and every `<id>.png`, each as a whole, with AES-256-GCM. A sealed file is the four bytes `VSG1`, then the nonce, the ciphertext and the tag. The names stay as they were, so `reconcile` is unchanged.
+- **The key** is never on disk. The file `key` holds a P-256 private key in the form that only this Mac's Secure Enclave can use, and a public key made once beside it. The key of the files is what the two agree on (ECDH, then HKDF with SHA-256), and it is rebuilt at the first use after launch, which took 13 ms in a test program. The private key is made with the after-first-unlock access level, so that a launch behind a locked screen can use it, and it never asks for anything.
+- **Why not the login keychain.** Tried on 2026-12-04 with two builds of a test program, both signed with "Agares Dev": with prompts switched off, the second build was refused the item the first had made (`errSecAuthFailed`). macOS ties a keychain item to the code hash of a build that Apple did not sign, so every update would have asked for the login password. The Secure Enclave key reopened from the second build with no prompt.
+- **A history from before sealing** is read as it is: a file without the mark is plain. At the first launch every such file is sealed in place, so nothing waits for its next write.
+- **A key that will not open** is replaced. This is what a move to another Mac looks like: the folder arrives, and the Secure Enclave is another one. The history starts empty with a new key, and the files the old key sealed are deleted by the launch rule of section 4, as after an index that cannot be read. Goetia instead keeps a file it cannot read and refuses to write, because its keychain prompt can be denied on one launch and allowed on the next. Here nothing can be denied, and a history that will never open again would otherwise stop Vassago from recording for good.
+- **No Secure Enclave**, as on an Intel Mac without a T2 chip, or no key can be made: the files are stored plain as before, and one diagnostics line says so.
+- **What it does not stop:** a program running under the user's account, which can ask the Secure Enclave for the same agreement, as it can read the clipboard itself. And it does not take back what a backup made before sealing already holds.
+
+The engine holds the part with no OS imports: what marks a sealed file, and that a file without the mark is read as it is. The cipher is the store's and is handed in, as the measuring is handed to `shortened(_:toFit:)`.
+
+```swift
+public func isSealed<Bytes: Collection>(_ file: Bytes) -> Bool where Bytes.Element == UInt8
+public func marked<Bytes: RangeReplaceableCollection>(_ sealed: Bytes) -> Bytes where Bytes.Element == UInt8
+// Nil when the file is sealed and `open` cannot open it, or there is no `open` because there is no key.
+public func unsealed<Bytes: Collection>(_ file: Bytes, open: ((Bytes.SubSequence) -> Bytes?)?) -> Bytes? where Bytes.Element == UInt8
+```
 
 ## 5. The list and pasting
 
@@ -402,6 +425,8 @@ Observed on macOS 27.2.1 (section 11): a new build that has never asked already 
 | A clip's data cannot be read when picked | The clip is dropped from the history and the system beep sounds (5.2). |
 | macOS refuses the write of a picked clip | The system beep sounds and nothing is pasted. The clip stays in the history (5.2). |
 | The index cannot be read at launch | The history starts empty (section 4). |
+| The key cannot be opened at launch | A new key is made and the history starts empty (4.1). |
+| The Mac has no Secure Enclave, or no key can be made | The files are stored unencrypted, and the diagnostics say so (4.1). |
 | Two copies less than 0.3 seconds apart | Only the second is recorded. |
 | The clipboard is cleared and left empty | Nothing is recorded. Vassago looks again on each tick until something is on it (3.1). |
 | The hotkey cannot be registered | The panel says so, and the previous hotkey stays (section 6). |
@@ -417,7 +442,7 @@ Observed on macOS 27.2.1 (section 11): a new build that has never asked already 
 ```text
 vassago/
   Package.swift
-  Sources/VassagoEngine/     pure logic, no OS imports: History, Expiry, Hotkey, ListKeys, Version, DiagnosticLog
+  Sources/VassagoEngine/     pure logic, no OS imports: History, Expiry, Hotkey, ListKeys, Version, DiagnosticLog, Seal
   Sources/Vassago/           Clipboard, Store, GlobalHotkey, HistoryMenu, AppModel, StatusMenu, Panel, UpdateCheck, Diagnostics, main
   Tests/VassagoEngineTests/
   Resources/                 Info.plist, icon.svg
@@ -438,7 +463,8 @@ One process, a menu bar app (`LSUIElement`), with no telemetry. Bundle id `com.q
 | `Sources/VassagoEngine/Version.swift` | Agares, unchanged | Three-number versions and their ordering |
 | `Sources/VassagoEngine/DiagnosticLog.swift` | Agares, 500 lines for 200 | The ring, the report text, `clean`, and a stored line taken apart for the page (section 7.4) |
 | `Sources/Vassago/Clipboard.swift` | New | The 0.3-second watch, the read with its skip rules, the write-back, emptying the clipboard, the private copy's window (section 3.7), Command+V and Command+C |
-| `Sources/Vassago/Store.swift` | New | The index, data and thumbnail files, and the digest |
+| `Sources/VassagoEngine/Seal.swift` | New, 2026-12-04 | The mark of a sealed file, and reading a file with or without it (section 4.1) |
+| `Sources/Vassago/Store.swift` | New | The index, data and thumbnail files, their key and their sealing (section 4.1), and the digest |
 | `Sources/Vassago/GlobalHotkey.swift` | New | Registers a hotkey with macOS under an id of its own and calls back when that one is pressed. The app has two: the list's and the private copy's. |
 | `Sources/Vassago/HistoryMenu.swift` | New | Builds the rows for the pop-up list and the menu bar item |
 | `Sources/Vassago/AppModel.swift` | Agares's shape | Settings, the permission tick, the update schedule, and the history's actions |
@@ -465,6 +491,7 @@ Not copied: the Telex engine, `KeyTap`, `Typist`, `scripts/make-cert.sh` (the ce
 - `Hotkey` validity, keycaps and name, the recorder, and `Version`: Agares's tests, less the cases for the parts left out. Vassago's own presets have a test of their own, and so has the private copy's shortcut: Shift+Command+C, valid, and not the default hotkey.
 - `Expiry`: the clipboard is emptied once it has held the same thing long enough; a new copy starts the wait again; nothing is emptied while the setting is Never, and switching it on counts from the copy; an emptied clipboard is left alone until the next copy.
 - `DiagnosticLog`: Agares's tests. The ring keeps the newest 500 lines; the report puts the header first and the lines oldest first; `clean` drops line breaks and anything outside its set, and clips at 80; a stored line is taken apart, a line of another shape is refused, and the stamp shows the time for today and the day for an earlier date.
+- `Seal` (added 2026-12-04), with a stand-in for the cipher: a sealed file opens to what was sealed; a file from before sealing is read as it is, with a key or without, whether it is a binary plist, a PNG, the index or empty; a sealed file is not read without a key, nor when the cipher refuses it, nor when it stops after the mark; the cipher is handed the file without its mark.
 - `clip(after:in:)`: the clip after a given one is the row above it; there is none after the newest, after a clip that is not in the history, and after no clip.
 - `ListKeys`: a bare digit picks until a search starts and is typed after; Command with a digit picks only during a search; `/` starts a search and is text inside one; Delete, Return and Enter; Option with a digit, Return or Enter picks as plain text, with Command as well during a search, and Option with any other key stays with the menu; arrows, Esc, Tab and the other modifiers stay with the menu.
 
@@ -496,6 +523,7 @@ Not copied: the Telex engine, `KeyTap`, `Typist`, `scripts/make-cert.sh` (the ce
 | Plain text | Run on 2026-11-29. Bold text copied from a rich text document in TextEdit. The hotkey then a digit pastes it bold. The hotkey then Option with the same digit pastes it plain, and so do Option+Return on the highlighted row, Option held at a click in the list and in the menu bar item's list, and Option+Command with a digit during a search. A pick without Option afterwards is bold again. A screenshot picked with Option pastes as an image. With Agares on, Option with a digit still picks. |
 | The focus at opening | Run on 2026-11-29 with keyboard navigation on. The panel opens with no focus ring. Tab goes to Diagnostics, then to Keep clipboard history. Closed with that checkbox focused and opened again, it has no ring again. With the icon that replaced the link the panel still opens with no ring, and Tab was not pressed again. Not tried: keyboard navigation off, where the search field used to take the focus. |
 | A private copy | Run on 2026-12-01 by a script that posted the keys, not by hand. A word selected in TextEdit, then Shift+Command+C with Shift, Command and C held down for 0.8 seconds: the word is on the clipboard, the history has the same 100 clips as before, and the log has a `[clip]` line for the press, one for the Command+C posted 826 ms later, and one for the change not read. Before the wait of section 3.7 was built, the same run copied nothing. A write to the clipboard two seconds after the press is not read either. The list's hotkey opens the list as before, and each hotkey's press leaves only its own lines. Not tried, and all of it needs real keys or eyes: the shortcut held down by hand, in a browser, Terminal and VS Code; the `eye.slash` symbol for 5 seconds; a Command+C made after the symbol has gone, which must be recorded; Accessibility withdrawn; Shift+Command+C pressed while the list is open; Shift+Command+C recorded as the list's hotkey; Agares on. |
+| Sealing | Run on 2026-12-04 against the installed app and the real history, and checked by a script that rebuilt the key outside the app. At the first launch 123 files were sealed in 0.1 seconds and all 100 clips loaded. Every file began with the mark and opened to the bytes it had held before, and none of the 78 titles could be found in the files as stored. A copy made after that was recorded sealed. After a relaunch the 100 clips loaded again and nothing was sealed anew. With one byte of `key` changed, the launch made a new key, started empty and deleted the 122 files, and with the folder put back the 100 clips loaded. Not tried in the running app: the paste of a pick, and the thumbnails in the list. |
 
 ## 11. To settle before building
 
@@ -532,7 +560,7 @@ The SDK header says the default is to ask. Why this build is allowed without ask
 - Hiding a private copy from Spotlight's clipboard history, Universal Clipboard and other clipboard managers, and emptying the clipboard sooner after one
 - Pinned or favourite clips, and editing a clip
 - Sync between Macs
-- Encrypting the stored clips
+- A passcode or Touch ID in front of the stored clips, and carrying the history to another Mac
 - Excluding particular apps from recording
 - Opening the list at the text cursor instead of the mouse pointer
 - Hotkeys made of modifiers alone
@@ -542,7 +570,7 @@ The SDK header says the default is to ask. Why this build is allowed without ask
 ## 13. Risks
 
 1. **Three of the four clipboard access settings have never run.** macOS 27.2.1 gives a new build Always Allow from the start (section 11), so the code for Default, Ask and Always Deny follows the SDK header and is untried. If a later macOS starts asking, that code is what keeps a prompt from appearing on every copy.
-2. **Stored clips are not encrypted.** A password copied from an app that does not mark it as concealed is saved to disk as it is, until it is deleted, cleared, or pushed out by newer clips, unless it is copied with Shift+Command+C (section 3.7). Anything running under the user's account can read the directory, as it can read the clipboard itself.
+2. **The sealing stops a copy of the folder, not a program on this Mac** (changed 2026-12-04, section 4.1). A password copied from an app that does not mark it as concealed is still recorded, until it is deleted, cleared, or pushed out by newer clips, unless it is copied with Shift+Command+C (section 3.7). Anything running under the user's account can have the key rebuilt, as it can read the clipboard itself. A backup made before sealing still holds the plain files. A key that fails to open even once costs the whole history, and no such failure has been seen other than the one made on purpose. Not tried: a launch behind a locked screen, a Mac without a Secure Enclave, and a real move to another Mac.
 3. **A copy can be missed** when another follows within 0.3 seconds, or when the copying app's data comes to more than 20 MB.
 4. **Files are references.** A files clip pastes nothing useful once its files have moved.
 5. **Reading can be slow.** An app that prepares its data only when asked does that work when Vassago reads it. This happens on the background queue, so only recording waits.

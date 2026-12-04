@@ -329,7 +329,7 @@ final class AppModel: ObservableObject {
     func thumbnail(of clip: Clip) -> NSImage? {
         guard clip.kind != .text else { return nil }
         if let cached = thumbnails[clip.id] { return cached }
-        guard let image = NSImage(contentsOf: Store.thumbnail(of: clip.id)), image.size.width > 0, image.size.height > 0 else { return nil }
+        guard let image = Store.thumbnail(of: clip.id).flatMap(NSImage.init(data:)), image.size.width > 0, image.size.height > 0 else { return nil }
         let scale = min(64 / image.size.width, 32 / image.size.height, 1)
         image.size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
         thumbnails[clip.id] = image
