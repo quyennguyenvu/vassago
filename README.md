@@ -42,6 +42,30 @@ A clipboard history for macOS. Copy several things in one place, then paste each
 
 In the Ars Goetia, Vassago is the prince "of the same nature as Agares" whose office is "to declare things past and to come, and to discover all things hid or lost".
 
+## How a copy is kept private
+
+```mermaid
+flowchart LR
+  subgraph atLaunch["once, when Vassago starts"]
+    keyFile["key file<br/>on disk, works on this Mac only"]
+    enclave["Secure Enclave<br/>hardware in your Mac"]
+    aesKey["AES-256 key<br/>in memory, never on disk"]
+  end
+  subgraph perClip["for each clip"]
+    copied["you copy<br/>text, image or files"]
+    stored["disk<br/>index, clips, thumbnails"]
+    picked["you pick it<br/>pasted"]
+  end
+
+  keyFile -->|"handed over"| enclave
+  enclave -->|"rebuilds"| aesKey
+  copied -->|"sealed"| stored
+  stored -->|"opened"| picked
+  aesKey -.->|"seals and opens"| stored
+```
+
+The Secure Enclave is asked only once, when Vassago starts. From then on a copy costs one pass of AES over that clip alone: a few millionths of a second for a text and under 4 thousandths for the largest clip Vassago keeps, measured on an M1 Mac.
+
 ## Install
 
 Grab the `.dmg` from the [Releases page](https://github.com/quyennguyenvu/vassago/releases). One file runs on both Apple Silicon and Intel Macs, macOS 13 or newer.
