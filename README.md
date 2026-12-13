@@ -12,13 +12,17 @@
 A clipboard history for macOS. Copy several things in one place, then paste each of them somewhere else without going back for the next one. A hotkey opens the history at the mouse pointer, and one more key pastes the item you pick. The idea comes from Ditto on Windows. Swift, no dependencies, local only: no account, no telemetry.
 
 <p align="center">
-  <img src="media/list.png" alt="The Vassago list open at the pointer: numbered text clips, an image with its thumbnail and a file with its icon" width="360">
   <img src="media/panel.png" alt="The Vassago panel with the history switch, limits, hotkey and history" width="320">
 </p>
 
 ## Why Vassago
 
 **Copy many, then paste many.** Copy several things in a row, then paste the first with ⌃⌘V (Control + Command + V) and its digit, and each of the rest by pressing ⌃⌘V twice. No switching back for the next one.
+
+<p align="center">
+  <img src="media/list.png" alt="The Vassago list open at the pointer: numbered text clips, an image with its thumbnail and a file with its icon" width="360">
+  <img src="media/paste-next.png" alt="The list after pasting clip 3 and then the next one with a double press: a tick marks ORD-58213, the clip pasted last" width="360">
+</p>
 
 **The list never takes your cursor.** It is an ordinary macOS menu, so the app you are pasting into keeps the keyboard focus and the paste lands where you were typing.
 
@@ -32,11 +36,24 @@ A clipboard history for macOS. Copy several things in one place, then paste each
 
 **It skips secrets.** Anything a password manager marks as concealed, as KeePassXC and 1Password do, is never recorded. For a secret from anywhere else, ⇧⌘C (Shift + Command + C) copies it without recording it.
 
+<p align="center">
+  <img src="media/copy-private.png" alt="The menu bar during a private copy: Vassago's item shows a crossed-out eye" width="160">
+</p>
+
 **The clipboard does not have to hold it forever.** Vassago can empty the macOS clipboard once it has held the same thing for a few minutes, while the clip stays in your list.
 
 **It tells you when it cannot work, and why.** A small yellow sign on the menu bar item means a permission is missing, and the list and the panel say which one and take you to it.
 
+<p align="center">
+  <img src="media/warning-icon.png" alt="Vassago's menu bar item with a small yellow warning sign" width="50">
+  <img src="media/warning.png" alt="The list with Accessibility missing: its first row, Grant Accessibility to paste directly, takes you to the setting" width="360">
+</p>
+
 **A problem report you can read before you send it.** One page shows what Vassago did and what is true right now, and copies as plain text. It never holds anything you copied.
+
+<p align="center">
+  <img src="media/diagnostics.png" alt="Vassago's Diagnostics page: the permissions, hotkeys and history at a glance, then each copy it recorded, by type and size only" width="320">
+</p>
 
 **Small and local.** About 2,500 lines of Swift with no third-party code. The only network request Vassago ever makes asks GitHub for the latest release number, at most once a day and when you choose Check for Updates. Nothing you copy leaves your Mac.
 
