@@ -116,7 +116,7 @@ xattr -dr com.apple.quarantine /Applications/Vassago.app
 
 ### Updating
 
-Vassago tells you when a newer version exists. Once a day it asks GitHub for the latest release; if there is one, a dot appears on the menu bar item, the menu gains a **Version … Available…** item, and the panel shows a **Get …** button. Each opens the release page. Vassago never downloads or installs anything itself.
+Vassago tells you when a newer version exists. Once a day it asks GitHub for the latest release; if there is one, a dot appears on the menu bar item, the menu gains a **Version … Available…** item, and the panel shows a **Get …** button. Each opens [lemegeton.app/vassago](https://lemegeton.app/vassago/), where the download is. Vassago never downloads or installs anything itself.
 
 Replace the app in Applications with the newer version. Every release is signed with the same certificate, so the Accessibility permission carries over.
 
