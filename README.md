@@ -34,7 +34,9 @@ A clipboard history for macOS. Copy several things in one place, then paste each
   <img src="media/list-search.png" alt="The list after typing / don hang, narrowed to the one clip that starts with Đơn hàng" width="400">
 </p>
 
-**It skips secrets.** Anything a password manager marks as concealed, as KeePassXC and 1Password do, is never recorded. For a secret from anywhere else, ⇧⌘C (Shift + Command + C) copies it without recording it.
+**It skips secrets.** Anything a password manager marks as concealed, as KeePassXC and 1Password do, is never recorded.
+
+**Copy a secret without recording it.** For a password shown on a page or a token in a terminal, press ⇧⌘C (Shift + Command + C) in place of ⌘C. It pastes with ⌘V as usual, but it never enters the history and is never written to disk. The menu bar item turns into a crossed-out eye for 5 seconds, and nothing you copy while it shows is recorded.
 
 <p align="center">
   <img src="media/copy-private.png" alt="The menu bar during a private copy: Vassago's item shows a crossed-out eye" width="160">
@@ -131,7 +133,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 - **Open the list** with ⌃⌘V. Digits 1 to 9 paste the nine newest clips; the arrow keys and Enter, or a click, reach the rest. Esc closes it.
 - **The menu bar item** shows the nine newest clips too, for the mouse, with **Clear History…**, **Check for Updates…** and **Diagnostics…** below them.
 - **A missing permission shows at the top of the list** as a row that takes you to it: **Clipboard access is off…** or **Grant Accessibility to paste directly…**.
-- **Open the panel** from the menu bar item, or by opening Vassago again from Launchpad or Spotlight. It holds the on/off switch for the history, the limits, the clipboard clearing, the hotkey, the whole history with a search, Launch at login, Reset to Defaults, the state of both permissions and Check for Updates. A click on a row copies it back; the × deletes it.
+- **Open the panel** from the menu bar item, or by opening Vassago again from Launchpad or Spotlight. It holds the on/off switch for the history, the limits, the clipboard clearing, the hotkey, the whole history with a search, Launch at login, Reset to Defaults, the state of both permissions and Check for Updates. A click on a row copies it back; the × deletes it. **Shortcuts…** beside the hotkey opens a page with every shortcut on it.
 - **Find an older clip** in the open list by pressing `/` and typing. The list narrows to the rows that contain the text, and digits are typed like any other character. Return pastes the top match, ⌘1 to ⌘9 paste the first nine, and Delete takes back a character. Until you press `/`, the digits pick as before. This needs the Accessibility permission. The panel has a **Search** field that narrows its history in the same way.
 - **A search ignores case and accents:** `don hang` finds `Đơn hàng`. Only the line a row shows is searched, not the rest of the clip.
 - **Paste without the formatting** by holding Option (⌥) as you pick: ⌥ with the digit, with Return, or with the click. During a search it is ⌥⌘ with the digit. The text arrives with no font, colour or link, and the clip keeps its formatting in the list for next time. Images and files paste as they always do. The keys need the Accessibility permission.
