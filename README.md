@@ -57,7 +57,7 @@ A clipboard history for macOS. Copy several things in one place, then paste each
   <img src="media/diagnostics.png" alt="Vassago's Diagnostics page: the permissions, hotkeys and history at a glance, then each copy it recorded, by type and size only" width="320">
 </p>
 
-**Small and local.** About 2,500 lines of Swift with no third-party code. The only network request Vassago ever makes asks GitHub for the latest release number, at most once a day and when you choose Check for Updates. Nothing you copy leaves your Mac.
+**Small and local.** About 2,500 lines of Swift with no third-party code. On its own, Vassago makes one network request: it asks GitHub for the latest release number, at most once a day and when you choose Check for Updates. It downloads an update only when you click to install one. Nothing you copy leaves your Mac.
 
 In the Ars Goetia, Vassago is the prince "of the same nature as Agares" whose office is "to declare things past and to come, and to discover all things hid or lost".
 
@@ -116,9 +116,11 @@ xattr -dr com.apple.quarantine /Applications/Vassago.app
 
 ### Updating
 
-Vassago tells you when a newer version exists. Once a day it asks GitHub for the latest release; if there is one, a dot appears on the menu bar item, the menu gains a **Version … Available…** item, and the panel shows a **Get …** button. Each opens [lemegeton.app/vassago](https://lemegeton.app/vassago/), where the download is. Vassago never downloads or installs anything itself.
+Vassago tells you when a newer version exists. Once a day it asks GitHub for the latest release; if there is one, a dot appears on the menu bar item, the menu gains a **Version … Available…** item, and the panel shows a **Get …** button. Click either, and Vassago downloads the release from GitHub while you keep working. A small window shows each step, with a bar for the download. When the new version is ready, the window offers **Install and Relaunch**: Vassago restarts only when you click it, and **Later** leaves that for the menu or the panel. If you quit Vassago first, the new version is installed anyway and opens the next time. Nothing is downloaded or installed until you click.
 
-Replace the app in Applications with the newer version. Every release is signed with the same certificate, so the Accessibility permission carries over.
+Before it replaces anything, Vassago checks the download against the release's checksum, and checks that the new app is signed like the one you have. Every release is signed with the same certificate, so the Accessibility permission carries over. If an install fails, Vassago keeps running, says why, and offers [lemegeton.app/vassago](https://lemegeton.app/vassago/), where you can install by hand. A copy you renamed, or one in a folder Vassago cannot write to, opens that page instead of installing.
+
+Versions up to 0.8.1 only open that page. Update those once by hand: replace the app in Applications with the newer version.
 
 ### Checking the download is genuine (optional)
 
@@ -173,7 +175,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 
 Click the menu bar item and choose **Diagnostics…**, or press the small pulse button in the panel's top corner. The panel shows what Vassago did, what it noticed going wrong, and what is true right now. To send it to someone, press **Copy** and paste the text into an [issue](https://github.com/quyennguyenvu/vassago/issues). It holds three things:
 
-- **What happened since Vassago started:** each copy it recorded or skipped and why, each pick, each opening of the list, a permission or a setting that changed, a file it could not write, an update check that failed.
+- **What happened since Vassago started:** each copy it recorded or skipped and why, each pick, each opening of the list, a permission or a setting that changed, a file it could not write, an update check or an install that failed.
 - **Your settings:** the hotkey, the limits and the switches.
 - **What is true right now:** the two permissions, whether the hotkey and the ⇧⌘C shortcut are registered, how full the history is, whether the clipboard is being watched, whether macOS Secure Input is on, and the last app you were in.
 
